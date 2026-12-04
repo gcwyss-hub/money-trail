@@ -356,3 +356,69 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   .today .sep{color:var(--muted);font-weight:500}
   :root[data-theme="light"] .today{box-shadow:var(--hi),0 8px 22px rgba(30,45,80,.12)}
 }
+
+/* ---------- Dec 4 2026: a misty top, thin big numbers, plain cards with thin bars (from a Guru AI design he liked) ---------- */
+:root{--font-num:-apple-system,"SF Pro Display",BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+
+/* the misty top: only on Overview, in place of the title */
+.head.has-mist>.head-t{display:none}
+.head.has-mist>.mist{flex:1 1 100%;min-width:0}
+.mist{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;padding:20px 20px 18px;border-radius:32px;color:#fff;isolation:isolate;
+  background:radial-gradient(90% 60% at 88% -10%,rgba(255,255,255,.2),transparent 62%),linear-gradient(172deg,#30445e 0%,#1f2c40 52%,#151c28 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 60px rgba(0,0,0,.4)}
+:root[data-theme="light"] .mist{background:radial-gradient(90% 60% at 88% -10%,rgba(255,255,255,.5),transparent 62%),linear-gradient(172deg,#647fa0 0%,#8299b4 55%,#a3b3c7 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 20px 50px rgba(60,85,120,.28)}
+/* the mist itself: two soft white clouds that drift slowly */
+.mist::before{content:"";position:absolute;inset:-40%;z-index:-1;pointer-events:none;background:
+  radial-gradient(34% 22% at 28% 72%,rgba(255,255,255,.2),transparent 70%),
+  radial-gradient(30% 20% at 72% 44%,rgba(214,228,255,.16),transparent 70%),
+  radial-gradient(26% 18% at 50% 96%,rgba(255,255,255,.14),transparent 70%);filter:blur(8px)}
+@media (prefers-reduced-motion:no-preference){ .mist::before{animation:mistDrift 22s ease-in-out infinite alternate} @keyframes mistDrift{to{transform:translate(-6%,4%) scale(1.08)}} }
+.mist-d,.mist-l,.mist-s{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.mist-g{margin-top:6px;font-family:var(--font-display);font-size:22px;font-weight:500;letter-spacing:-.01em;line-height:1.2;padding-right:48px}
+.mist-main{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:26px;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:default}
+button.mist-main{cursor:pointer}
+.mist-n{margin-top:6px;font-family:var(--font-num);font-weight:200;font-size:clamp(62px,18vw,96px);line-height:.95;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mist-n .c{font-size:.46em;letter-spacing:-.02em;color:rgba(255,255,255,.58)}
+.mist-s{margin-top:10px;letter-spacing:.13em}
+.mist.bad .mist-l::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#ff9b91;box-shadow:0 0 8px #ff9b91;vertical-align:1px}
+.mist-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.mist-pill{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.16);color:#fff;font:600 14.5px/1 var(--font-body);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:transform .3s var(--spring)}
+.mist-pill.dark{background:rgba(8,12,20,.8);border-color:rgba(255,255,255,.1)}
+:root[data-theme="light"] .mist-pill:not(.dark){background:rgba(40,60,90,.18);border-color:rgba(255,255,255,.32)}
+:root[data-theme="light"] .mist-d,:root[data-theme="light"] .mist-l,:root[data-theme="light"] .mist-s{color:rgba(255,255,255,.82)}
+.mist-pill:active{transform:scale(.96)}
+.mist-pill .ico{width:16px;height:16px}
+.mist-pill .spark{font-size:13px;line-height:1}
+.head.has-mist #themeBtn{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* the misty top already asks and shows today's number, so Overview does not repeat them below */
+.head.has-mist~#view-overview .askbar{display:none}
+.head.mist-safe~#view-overview .safe .sbig{display:none}
+
+/* thin big numbers */
+.big,.sbig,.as-big,.stat3 b,.ring-text .n{font-family:var(--font-num);font-weight:200;letter-spacing:-.045em}
+.big .cents,.as-big .cents{font-weight:200}
+
+/* the four cards under the top panel: plain cards, a label and a round icon, a row of thin bars, a thin number */
+.tiles .stile,.tiles .stile:nth-child(n){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l i" "v v" "n n";align-content:start;gap:12px 8px;min-height:0;padding:15px 15px 16px;border:1px solid var(--line);color:var(--ink);background:linear-gradient(160deg,var(--ga),var(--gb));box-shadow:var(--hi);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+:root[data-theme="light"] .tiles .stile{background:#fff;border-color:rgba(12,15,20,.05);box-shadow:0 10px 26px rgba(30,45,80,.08)}
+.stile .st-top,.stile .st-b{display:contents}
+.stile .go{display:none}
+.stile .st-l{grid-area:l;align-self:center;font-size:13.5px;font-weight:600;opacity:1;color:var(--ink2)}
+.stile .sic{grid-area:i;width:30px;height:30px;background:var(--card2);box-shadow:none;color:var(--ink2)}
+.stile .sic .ico{width:15px;height:15px}
+.stile .sic.warn{background:var(--bad-soft);color:var(--bad)}
+.stile .sic.warn::after{display:none}
+.stile .mv{grid-area:v;width:100%;height:44px}
+.stile .sn{grid-area:n;display:flex;flex-direction:column;align-items:flex-start;font-family:var(--font-num);font-weight:200;font-size:clamp(30px,8.4vw,40px);letter-spacing:-.045em;line-height:1}
+.stile .sn small{margin:7px 0 0;font-family:var(--font-body);font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;opacity:1;color:var(--muted)}
+/* 14 thin bars: last week light, this week dark */
+.stile .bars7{display:flex;align-items:flex-end;justify-content:space-between;gap:0}
+.stile .bars7 i,.stile .bars7 i.hi{width:3px;border-radius:3px;background:var(--ink);opacity:.16}
+.stile .bars7 i:nth-last-child(-n+7){opacity:.82}
+/* money in and out as two thin lines */
+.stile .cmp{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:9px}
+.stile .cmp .cr{display:grid;grid-template-columns:2.4em minmax(0,1fr);align-items:center;gap:8px}
+.stile .cmp em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.stile .cmp .tr{display:block;height:4px;border-radius:4px;background:var(--track)}
+.stile .cmp i,.stile .cmp i.hi{display:block;height:4px;border-radius:4px;background:var(--ink);opacity:.82}
+.stile .cmp .cr:first-child i{opacity:.4}
