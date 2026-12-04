@@ -58,11 +58,11 @@ body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none
 .fab:active,.addbtn:active,.btn:active,.pchip:active,.chip:active,.stile:active,.tab:active,.go:active,.navbtn:active{transform:scale(.93);transition-duration:.06s}
 #toast{background:var(--ink);color:var(--inv);border-radius:22px;padding:12px 18px}
 @media (max-width:999px){
-  .main{padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px))}
-  #toast{bottom:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 76px)}
+  .main{padding-bottom:calc(150px + env(safe-area-inset-bottom, 0px))}
+  #toast{bottom:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 118px)}
 }
 /* While typing on a phone the menu steps aside, so it never rides up on the keyboard. */
-@media (max-width:999px) and (pointer:coarse){ .app:has(.main input:focus, .main textarea:focus, .main select:focus) .tabbar{opacity:0;pointer-events:none;transform:translateY(16px)} }
+@media (max-width:999px) and (pointer:coarse){ .app:has(.main input:focus, .main textarea:focus, .main select:focus) :is(.tabbar,.today){opacity:0;pointer-events:none;transform:translateY(16px)} }
 @media (min-width:700px) and (max-width:999px){ .tabbar{max-width:560px} }
 
 /* Computer: brand, status and the add button on a top line; the views in a round floating rail on the left. */
@@ -273,6 +273,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @media (display-mode: standalone){
   html::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top, 0px);background:var(--bg);z-index:40;pointer-events:none}
 }
+/* The phone also softens a band just below the clock, so the page title starts a little lower there. */
+@media (display-mode: standalone) and (max-width:999px){ .main{padding-top:32px} }
+/* On a page too short to scroll, the Home Screen app measures the screen one clock-bar short and the bottom menu
+   floats high. Long pages are measured right, so every page is made at least a screen tall. */
+@media (display-mode: standalone){ body{min-height:calc(100vh + 1px)} }
 
 /* ---------- activity: a summary, search with one filter button, each day its own card ---------- */
 #view-activity .act{display:flex;flex-direction:column;gap:12px;max-width:760px}
@@ -336,5 +341,18 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 :root[data-theme="light"] #view-activity .card{box-shadow:var(--hi),0 8px 22px rgba(30,45,80,.08)}
 /* The page fades into the background below the floating menu, so rows never peek out cut in half under it. */
 @media (max-width:999px){
-  body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:14;pointer-events:none;height:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 60px);background:linear-gradient(to bottom,transparent,var(--bg) 50%)}
+  body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:14;pointer-events:none;height:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 140px);background:linear-gradient(to bottom,transparent,var(--bg) 45%)}
+}
+
+/* ---------- today strip: on a phone, safe to spend today and days to payday sit just above the menu on every page ---------- */
+.today{display:none}
+@media (max-width:999px){
+  .today{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 20px);bottom:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 70px);z-index:15;display:flex;align-items:center;gap:8px;padding:8px 15px 8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--hi),0 8px 22px rgba(0,0,0,.28);transition:transform .3s var(--spring),opacity .2s;-webkit-tap-highlight-color:transparent}
+  .today:active{transform:scale(.95);transition-duration:.06s}
+  .today i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+  .today.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .today.off i{background:var(--muted);box-shadow:none}
+  .today b{font-family:var(--font-display);font-weight:600;font-variant-numeric:tabular-nums}
+  .today .sep{color:var(--muted);font-weight:500}
+  :root[data-theme="light"] .today{box-shadow:var(--hi),0 8px 22px rgba(30,45,80,.12)}
 }

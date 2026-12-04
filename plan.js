@@ -49,15 +49,16 @@ function billScan(from, to){
     var key = placeKey(b.name), first = key.split(' ')[0];
     months.forEach(function(ym){
       var due = ymd(new Date(ym[0], ym[1], Math.min(b.day, monthLen(ym[0], ym[1])))); if (due < from || due > to || (b.from && due < b.from)) return;
-      var lo = addDays(due, -6), hi = addDays(due, 6), paid = false, byAmt = null;
+      var lo = addDays(due, -6), hi = addDays(due, 6), paid = false, byAmt = null, hit = null;
       REAL.forEach(function(x){
         if (x.f !== 'out' || x.d < lo || x.d > hi) return;
         var w = x.w.toLowerCase();
-        if (!paid && !used[x.id] && key && (w.indexOf(key) >= 0 || (first.length >= 4 && w.indexOf(first) >= 0))) { used[x.id] = 1; paid = true; }
-        else if (!byAmt && !used[x.id] && x.ac === b.ac && Math.abs(x.a - b.amt) <= Math.max(0.01, b.amt * 0.02) && Math.abs(daysBetween(due, x.d)) <= 3) byAmt = x;
+        var amt = x.m != null ? x.m : x.a;
+        if (!paid && !used[x.id] && key && (w.indexOf(key) >= 0 || (first.length >= 4 && w.indexOf(first) >= 0))) { used[x.id] = 1; paid = true; hit = x; }
+        else if (!byAmt && !used[x.id] && x.ac === b.ac && Math.abs(amt - b.amt) <= Math.max(0.01, b.amt * 0.02) && Math.abs(daysBetween(due, x.d)) <= 3) byAmt = x;
       });
-      if (!paid && byAmt) { used[byAmt.id] = 1; paid = true; }
-      items.push({b:b, due:due, paid:paid});
+      if (!paid && byAmt) { used[byAmt.id] = 1; paid = true; hit = byAmt; }
+      items.push({b:b, due:due, paid:paid, x:hit});
     });
   });
   return {items:items, used:used};
@@ -73,8 +74,8 @@ function safeCalc(scan, t, np){
   var days = Math.max(1, daysBetween(t, np)), reserve = 0, nBills = 0, spent = 0, spentBank = 0;
   scan.items.forEach(function(it){ if (!it.paid && it.due < np && !onCard(it.b)) { reserve += it.b.amt; nBills++; } });
   A.real().forEach(function(x){ if (x.d !== t || !isSpend(x) || scan.used[x.id]) return; spent += x.a; var a = acct(x.ac); if (a && a.type === 'bank' && LIVE[a.id]) spentBank += x.a; });
-  var cushion = S().cushion || 0, free = cents(cash - reserve - cushion), start = cents(free + spentBank), perDay = start / days;
-  return {cash:cents(cash), reserve:cents(reserve), nBills:nBills, cushion:cushion, free:free, start:start, days:days, np:np, perDay:perDay, spent:cents(spent), left:cents(perDay - spent), next:days > 1 ? free / (days - 1) : null};
+  var hd = A.held ? A.held(t) : {amt:0, n:0}, cushion = S().cushion || 0, free = cents(cash - reserve - hd.amt - cushion), start = cents(free + spentBank), perDay = start / days;
+  return {cash:cents(cash), reserve:cents(reserve), nBills:nBills, held:hd.amt, nHeld:hd.n, cushion:cushion, free:free, start:start, days:days, np:np, perDay:perDay, spent:cents(spent), left:cents(perDay - spent), next:days > 1 ? free / (days - 1) : null};
 }
 function shortDay(d){ return toDate(d).toLocaleDateString('en-CA', {month:'short', day:'numeric'}); }
 function whenText(d, t){
@@ -102,10 +103,13 @@ function safeCard(v, np){
       h('div', {class:'sbig'}, money(Math.max(0, v.left)), h('small', {text:'left today'})),
       h('span', {class:'meter' + (over ? ' over' : ''), role:'img', 'aria-label':money(v.spent) + ' spent of ' + money(v.perDay) + ' for today'}, h('i', {style:'width:' + Math.min(100, v.spent / v.perDay * 100).toFixed(1) + '%'})),
       h('p', {class:'hint', text:money(v.spent) + ' spent today out of ' + money(v.perDay) + '. Payday is ' + pd + ', ' + away + '.' + tail}));
+    var sc = A.more() && A.more().shortCheck(v, today());
+    if (sc) c.append(h('p', {class:sc.short ? 'pwarn' : 'hint', text:sc.short ? 'At your usual ' + money0(sc.pace) + ' a day, you would be ' + money(-sc.end) + ' short before payday.' + (sc.big ? ' ' + (sc.big.b.name || 'A bill') + ' ' + money(sc.big.b.amt) + ' comes out on ' + shortDay(sc.big.due) + '.' : '') : 'At your usual ' + money0(sc.pace) + ' a day, you reach payday with about ' + money0(sc.end) + ' to spare.'}));
   }
   c.append(h('div', {class:'calc'},
     calcRow('In your bank accounts', money(v.cash)),
     calcRow('Bills before payday' + (v.nBills ? ' (' + v.nBills + ')' : ''), '−' + money(v.reserve)),
+    v.held ? calcRow('Set aside for later (' + v.nHeld + ')', '−' + money(v.held)) : null,
     calcRow('Cushion you keep', '−' + money(v.cushion)),
     calcRow('Free until payday', money(v.free), 'tot')));
   var bIn = h('input', {type:'text', id:'buy_amt', inputmode:'decimal', placeholder:'Price', 'aria-label':'Price in dollars', autocomplete:'off'}), bOut = h('p', {class:'buyout', 'aria-live':'polite'});
@@ -160,15 +164,16 @@ function comingCard(scan, t, np){
 
 function capsCard(){
   var caps = S().caps || {}, ids = Object.keys(caps).filter(function(k){ return CAT[k]; }); if (!ids.length) return null;
-  var m = today().slice(0, 7), by = {};
-  A.real().forEach(function(x){ if (x.d.slice(0, 7) === m && isSpend(x)) by[x.c] = (by[x.c] || 0) + x.a; });
+  var m = today().slice(0, 7), td = toDate(today()), pm = ymd(new Date(td.getFullYear(), td.getMonth() - 1, 1)).slice(0, 7), by = {}, byP = {}, first = null, roll = !!S().roll;
+  A.real().forEach(function(x){ if (!first || x.d < first) first = x.d; if (!isSpend(x)) return; var k = x.d.slice(0, 7); if (k === m) by[x.c] = (by[x.c] || 0) + x.a; else if (k === pm) byP[x.c] = (byP[x.c] || 0) + x.a; });
+  var carry = {}; if (roll && first && first <= pm + '-03') ids.forEach(function(id){ var c0 = cents(caps[id] - (byP[id] || 0)); if (c0 > 0) carry[id] = c0; });
   ids.sort(function(a, b){ return CAT[a].order - CAT[b].order; });
   var c = card('s7', 'This month against your targets', link('Change', function(){ A.goSetup('cap_' + ids[0]); })), rows = h('div', {class:'rows'});
   ids.forEach(function(id){
-    var spent = by[id] || 0, cap = caps[id], over = spent > cap;
+    var spent = by[id] || 0, cap = cents(caps[id] + (carry[id] || 0)), over = spent > cap;
     rows.append(h('button', {type:'button', class:'row', onclick:function(){ state.period = 'month'; A.goFiltered({cat:id}); }}, tile(id, 'sm'),
       h('span', null, h('span', {class:'t', text:catName(id)}), h('span', {class:'meter' + (over ? ' over' : ''), style:'display:block'}, h('i', {style:'width:' + Math.min(100, spent / cap * 100).toFixed(1) + '%'})),
-        h('span', {class:'m', style:'display:block;margin-top:4px', text:over ? money0(spent - cap) + ' over your ' + money0(cap) : money0(cap - spent) + ' left of ' + money0(cap)})),
+        h('span', {class:'m', style:'display:block;margin-top:4px', text:(over ? money0(spent - cap) + ' over your ' + money0(cap) : money0(cap - spent) + ' left of ' + money0(cap)) + (carry[id] ? ', with ' + money0(carry[id]) + ' carried from last month' : '')})),
       h('span', {class:'a'}, h('b', {text:money0(spent)}))));
   });
   c.append(rows); return c;
@@ -214,8 +219,8 @@ function payPlan(){
   var t = today(), np = nextPayday(t); if (!np) return null;
   var p = S().pay, np2 = nextPayday(np) || addDays(np, 30), amt = p.amt || lastPay(), daily = p.daily || 0, days = Math.max(1, daysBetween(np, np2)), bills = 0, n = 0;
   billScan(np, addDays(np2, -1)).items.forEach(function(it){ if (!it.paid && !onCard(it.b)) { bills += it.b.amt; n++; } });
-  var tax = cents(amt * (p.tax || 0) / 100), living = cents(daily * days);
-  return {np:np, np2:np2, days:days, amt:amt, guessed:!p.amt && amt > 0, tax:tax, taxPct:p.tax || 0, bills:cents(bills), n:n, daily:daily, living:living, left:cents(amt - tax - bills - living)};
+  var tax = cents(amt * (p.tax || 0) / 100), living = cents(daily * days), aside = A.more() ? cents(A.more().asideMonthly() * days / 30.44) : 0;
+  return {np:np, np2:np2, days:days, amt:amt, guessed:!p.amt && amt > 0, tax:tax, taxPct:p.tax || 0, bills:cents(bills), n:n, aside:aside, daily:daily, living:living, left:cents(amt - tax - bills - aside - living)};
 }
 function payCard(){
   var pp = payPlan(), c = card('s7', 'Next paycheque plan', link('Change', function(){ A.goSetup('pay_amt'); }));
@@ -223,7 +228,7 @@ function payCard(){
   if (!pp.amt) { c.append(h('p', {class:'empty', text:'Type your usual paycheque in Setup. This card then splits it into bills, daily money and what is left.'})); return c; }
   c.append(h('p', {class:'hint', text:'If ' + money(pp.amt) + (pp.guessed ? ', the size of your last pay,' : '') + ' lands on ' + shortDay(pp.np) + ', this is what it has to cover until the payday after, on ' + shortDay(pp.np2) + '.'}),
     h('div', {class:'calc', style:'border-top:0;padding-top:0'}, calcRow('Pay', money(pp.amt)), pp.tax ? calcRow('Tax set aside (' + pp.taxPct + '%)', '−' + money(pp.tax)) : null,
-      calcRow('Bills in those ' + pp.days + ' days (' + pp.n + ')', '−' + money(pp.bills)), calcRow('Daily money (' + money0(pp.daily) + ' × ' + pp.days + ' days)', '−' + money(pp.living)),
+      calcRow('Bills in those ' + pp.days + ' days (' + pp.n + ')', '−' + money(pp.bills)), pp.aside ? calcRow('Set-asides for those days', '−' + money(pp.aside)) : null, calcRow('Daily money (' + money0(pp.daily) + ' × ' + pp.days + ' days)', '−' + money(pp.living)),
       calcRow(pp.left >= 0 ? 'Left to put to work' : 'Short by', money(Math.abs(pp.left)), 'tot')));
   if (pp.left >= 5) {
     var moves = h('div', {class:'stack'}), names = {card:'Pay ', goal:'Move ', invest:'Invest '};
@@ -285,6 +290,7 @@ function invest(root){
       h('div', {class:'calc'},
         calcRow('In your bank accounts', money(v.cash)),
         calcRow('Bills before payday' + (v.nBills ? ' (' + v.nBills + ')' : ''), '−' + money(v.reserve)),
+        v.held ? calcRow('Set aside for later (' + v.nHeld + ')', '−' + money(v.held)) : null,
         calcRow('Cushion you keep', '−' + money(v.cushion)),
         calcRow('Daily money' + (sp.daily ? ' (' + money0(sp.daily) + ' × ' + v.days + ' days)' : ''), '−' + money(sp.living)),
         calcRow('Spare', money(Math.max(0, sp.raw)), 'tot')));
@@ -316,11 +322,12 @@ function invest(root){
     guideItem('cash', 'Emergency savings', 'Keep it low-risk and quick to reach, such as a high-interest savings account or a money market fund. Its job is to be there when you need it.'),
     guideItem('calendar', 'Money you need within about 3 years', 'Keep this low-risk too. Stocks can be down at the moment you need the cash.'),
     guideItem('invest', 'Long-term money, 5 years or more', 'A low-fee, diversified mix of stocks and bonds, added to on a regular schedule. A return shown for a portfolio is an estimate. Some years the value will fall.'),
-    guideItem('coins', 'TFSA room first', 'Growth and withdrawals in a TFSA are not taxed. Check your room in CRA My Account before adding money. What you take out only becomes room again on January 1 of the next year.'),
+    guideItem('coins', 'TFSA room first', 'Growth and withdrawals in a TFSA are not taxed. The TFSA room card on this tab keeps a running count; CRA’s own figure is updated only once a year. What you take out only becomes room again on January 1 of the next year.'),
     guideItem('fees', 'No borrowed money', 'Investing with margin or a line of credit makes losses bigger. Treat crypto as money you could lose.')),
     h('p', {class:'hint', text:'General information to help you decide. It is not personal financial advice.'}));
 
-  root.replaceChildren(h('div', {class:'grid'}, askBar(), payCard(), hero, order, subsCard(), homes, guide));
+  var more = A.more() ? A.more().invest() : [];
+  root.replaceChildren(h('div', {class:'grid'}, askBar(), payCard(), hero, more.slice(0, 2), order, more.slice(2), subsCard(), homes, guide));
 }
 
 /* What the overview asks for. */
@@ -332,7 +339,7 @@ function top(){
 function cards(grid){ if (A.demo()) return; var a = capsCard(), b = goalCard(); if (a) grid.append(a); if (b) grid.append(b); }
 function util(c, list){
   var LIVE = A.live();
-  list.forEach(function(a){ var l = LIVE[a.id]; if (a.type !== 'credit' || !l || !(a.lim > 0)) return; var u = l.v / a.lim; if (u > 0.3) c.append(h('p', {class:'hint', text:a.name + ' is using ' + Math.round(u * 100) + '% of its limit. Staying under 30% helps your credit score.'})); });
+  list.forEach(function(a){ var l = LIVE[a.id]; if (a.type !== 'credit' || !l || !(a.lim > 0)) return; var u = l.v / a.lim, M = A.more(), cp = M ? M.cardPlan(a, today()) : null; if (cp && cp.need > 0) c.append(h('p', {class:'hint', text:a.name + ' is using ' + Math.round(u * 100) + '% of its limit. ' + M.cardText(cp)})); else if (!cp && u > 0.3) c.append(h('p', {class:'hint', text:a.name + ' is using ' + Math.round(u * 100) + '% of its limit. Staying under 30% helps your credit score.'})); });
 }
 
 
@@ -404,6 +411,7 @@ function toolAdd(inp, note){
     if (to && to.id === acc.id) throw new Error('The two accounts must be different.');
     tx.c = 'move'; tx.x = true; tx.o = to ? to.id : '';
   } else { var c = String(inp.category || ''); tx.c = CAT[c] && CAT[c].col ? c : guessCat(w); }
+  var tg = A.more() ? A.more().tripTag() : ''; if (tg) tx.g = [tg];
   var id = newId(); A.putTx([{id:id, tx:tx}]); A.render();
   note({id:id, ym:d.slice(0, 7), text:(kind === 'income' ? 'Added money in: ' : kind === 'moved' ? 'Added move: ' : 'Added: ') + (w || catName(tx.c)) + ' ' + money(tx.a) + ' · ' + acc.name + (to ? ' to ' + to.name : '')});
   var sp = spareNow(), l = A.live()[acc.id], out = {saved:true, kind:kind, date:d, amount:tx.a, name:w, category:tx.c, account:acc.name};
@@ -422,7 +430,7 @@ function toolAddMany(inp, note){
     e = e || {};
     var a = cents(Math.abs(Number(e.amount))), d = goodDate(e.date) || t, kind = String(e.kind || 'spent'), w = String(e.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), hit = null;
     if (!(a > 0) || a > 100000 || d > t || !/^(spent|income|moved_out|moved_in)$/.test(kind)) { bad++; return; }
-    for (var j = 0; j < pool.length && !hit; j++) { var x = pool[j]; if (!used[x.id] && Math.abs(x.a - a) < 0.005 && Math.abs(daysBetween(x.d, d)) <= 1) hit = x; }
+    for (var j = 0; j < pool.length && !hit; j++) { var x = pool[j]; if (!used[x.id] && Math.abs((x.m != null ? x.m : x.a) - a) < 0.005 && Math.abs(daysBetween(x.d, d)) <= 1) hit = x; }
     if (hit) { used[hit.id] = 1; skipped++; return; }
     var other = e.other_account ? acct(String(e.other_account)) : null; if (other && other.id === acc.id) other = null;
     var tx = {d:d, a:a, w:w, c:'other', ac:acc.id, f:'out', x:false, t:now - 1000 - i};
@@ -629,7 +637,9 @@ function build(){
     el.addEventListener('change', function(){ if (!state.canWrite) return; var st = S(), v = parseAmount(el.value); st.caps = st.caps || {}; if (v > 0) st.caps[id] = cents(v); else delete st.caps[id]; save('Saved.'); });
     cg.append(fieldBox(catName(id), el));
   });
-  c3.append(h('p', {class:'hint', text:'The most you want to spend in a category each month, in dollars. The overview shows how each one is going. Leave a box empty for no target.'}), cg);
+  var roll = h('input', {type:'checkbox', id:'cap_roll'}); roll.addEventListener('change', function(){ if (!state.canWrite) return; S().roll = roll.checked; save(roll.checked ? 'Unspent target money now carries into next month.' : 'Saved.'); });
+  c3.append(h('p', {class:'hint', text:'The most you want to spend in a category each month, in dollars. The overview shows how each one is going. Leave a box empty for no target.'}), cg,
+    h('label', {class:'checkrow', for:'cap_roll'}, roll, h('span', {text:'Carry money left in a target into the next month'})));
   place(c3);
 
   var gN = h('input', {type:'text', id:'goal_name', maxlength:'40', placeholder:'Emergency fund'}), gT = h('input', {type:'text', id:'goal_target', inputmode:'decimal', placeholder:'No goal set'}), gS = h('input', {type:'text', id:'goal_saved', inputmode:'decimal', placeholder:'0'}), gA = h('select', {id:'goal_ac'});
@@ -690,7 +700,7 @@ function setup(){
   if (!built) built = build(); if (!built) return;
   var st = S(), np = nextPayday(today()), off = !state.canWrite;
   setVal('pay_next', st.pay ? (np || st.pay.next) : ''); setVal('pay_every', st.pay ? st.pay.every : 'month'); setVal('pay_cushion', st.cushion ? String(st.cushion) : ''); setVal('pay_daily', st.pay && st.pay.daily ? String(st.pay.daily) : ''); setVal('pay_amt', st.pay && st.pay.amt ? String(st.pay.amt) : ''); setVal('pay_tax', st.pay && st.pay.tax ? String(st.pay.tax) : '');
-  CAP_IDS.forEach(function(id){ setVal('cap_' + id, st.caps && st.caps[id] ? String(st.caps[id]) : ''); });
+  CAP_IDS.forEach(function(id){ setVal('cap_' + id, st.caps && st.caps[id] ? String(st.caps[id]) : ''); }); if ($('cap_roll')) $('cap_roll').checked = !!st.roll;
   setVal('goal_name', st.goal ? st.goal.name : ''); setVal('goal_target', st.goal ? String(st.goal.target) : ''); var sel = $('goal_ac'), want = st.goal ? st.goal.ac : '', linked = !!want && !!acct(want) && acct(want).type === 'save';
   if (sel && sel !== document.activeElement) { sel.textContent = ''; sel.append(h('option', {value:'', text:'Not linked to an account'})); st.accounts.forEach(function(a){ if (a.type === 'save') sel.append(h('option', {value:a.id, text:a.name})); }); sel.value = linked ? want : ''; }
   setVal('goal_saved', st.goal && goalSaved(st.goal) ? String(goalSaved(st.goal)) : '');
@@ -698,5 +708,7 @@ function setup(){
   document.querySelectorAll('[data-plan] input, [data-plan] select, [data-plan] button').forEach(function(el){ el.disabled = off; });
   if ($('goal_saved')) $('goal_saved').disabled = off || linked;
 }
-return {norm:norm, top:top, cards:cards, util:util, setup:setup, invest:invest, ctxText:ctxText, payPlan:payPlan, buyVerdict:buyVerdict, nextPayday:nextPayday, billScan:billScan, safeCalc:safeCalc, spareNow:spareNow, planSteps:planSteps};
+function ask(text){ if (!sampleFn) return; openChat(); setTimeout(function(){ sendChat(text); }, 60); }
+return {norm:norm, top:top, cards:cards, util:util, setup:setup, invest:invest, ctxText:ctxText, payPlan:payPlan, buyVerdict:buyVerdict, nextPayday:nextPayday, billScan:billScan, safeCalc:safeCalc, spareNow:spareNow, planSteps:planSteps,
+  goalSaved:goalSaved, sample:function(){ return sampleFn; }, ask:function(text){ return sampleFn ? ask(text) : null; }, errText:errCopy};
 };

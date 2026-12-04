@@ -1,0 +1,114 @@
+/* ---------- more.css: styles for the cards and tools in more.js ---------- */
+
+/* small parts used in several cards */
+.segs.mini{margin:2px 0 4px}
+.segs.mini button{padding:7px 2px;font-size:12.5px}
+.sub-h{font-family:var(--font-display);font-weight:600;font-size:14.5px;letter-spacing:-.01em;color:var(--ink)}
+.hint.bad{color:var(--bad)}
+.iconbtn.sm{width:32px;height:32px;min-height:0;padding:0;display:grid;place-items:center}
+.iconbtn.sm .ico{width:15px;height:15px}
+.stat3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.checkrow{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2);cursor:pointer}
+.checkrow input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}
+
+/* the top of Overview: trip mode, entries to check, new pay period, last week, last month */
+.more-top{margin-bottom:14px}
+.more-top>.checkchip{justify-self:start;grid-column:span 12}
+.card.moment{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.banner.trip{border-color:var(--acc);border-style:solid;background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+
+/* "N entries to check" */
+.checkchip{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;padding:9px 15px 9px 13px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s var(--spring)}
+.checkchip:active{transform:scale(.96);transition-duration:.06s}
+.checkchip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.checkchip b{font-family:var(--font-display);font-variant-numeric:tabular-nums}
+.act-sum .checkchip,#importOut .checkchip{margin-top:4px}
+#actSum>.checkchip{margin-bottom:12px}
+
+/* the review pile in Activity */
+.rvrow{padding:14px 2px;border-top:1px solid var(--line)}
+.rvrow:first-child{border-top:0}
+.rvtop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.rvtop .arow-t{display:flex;flex-direction:column;min-width:0}
+.rvtop .arow-t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvtop .arow-t small{font-size:12.5px;color:var(--muted)}
+.rvtop .arow-a{font-family:var(--font-display);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rvchips{margin-top:10px}
+.rvchips .chip{padding:6px 11px;font-size:12.5px}
+.pairq{margin-top:4px}
+.pairq .btns{margin-top:10px}
+.arow.q .arow-t b::after{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:var(--acc);vertical-align:middle}
+
+/* the last 7 days as dots */
+.winrow{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--ink2)}
+.wins{display:inline-flex;gap:5px;flex:none}
+.wins i{width:11px;height:11px;border-radius:50%;background:var(--track)}
+.wins i.on{background:var(--good);box-shadow:0 0 6px color-mix(in srgb,var(--good) 60%,transparent)}
+
+/* the Today sheet and the scan list open as a sheet that is only as tall as what is in it */
+.more-sheet{height:-webkit-fit-content;height:fit-content;max-height:min(92vh,800px);max-height:min(92dvh,800px)}
+.more-sheet .sheet{height:auto;max-height:inherit}
+.more-sheet .sheet-h .iconbtn{width:36px;height:36px;display:grid;place-items:center}
+
+/* bills this month */
+.row.done{opacity:.72}
+.tile.okt{background:var(--good-soft);color:var(--good);box-shadow:none}
+.paidlist>summary{list-style:none;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);padding:6px 0}
+.paidlist>summary::-webkit-details-marker{display:none}
+.paidlist>summary::before{content:"+ "}
+.paidlist[open]>summary::before{content:"− "}
+
+/* forms inside cards: set-asides, goals, rules, owed */
+.as-edit,.rule-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;padding:4px 0 16px}
+.as-edit .wide,.as-edit .two,.as-edit .btns,.as-edit>p,.rule-form .wide,.rule-form .btns,.rule-form>p{grid-column:1/-1}
+.rules-more{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.owe-add{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:8px;align-items:center}
+.owe-add .btn{min-height:44px}
+.owe-row .a .btn{display:flex;margin:6px 0 0 auto;min-height:32px;padding:5px 12px;font-size:13px}
+.goalrow{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.goalrow:first-child{border-top:0;padding-top:4px}
+.goalrow .tag{margin-left:8px;vertical-align:2px}
+.warnrow .a b{color:var(--bad)}
+
+/* watchlists */
+.onpill.watch{background:transparent;border-style:dashed;color:var(--ink2)}
+.onpill.watch.on{border-style:solid;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--ink)}
+.onpill.watch .ico{color:inherit}
+
+/* the look ahead: a band from low pay to high pay, the line for typical pay */
+.chart.look{min-height:170px;margin-top:6px}
+.look .band{fill:color-mix(in srgb,var(--acc) 20%,transparent);stroke:none}
+.look .cur{fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc2) 70%,transparent))}
+.look .grid-l{stroke:var(--line);stroke-width:1}
+.look .zero-l{stroke:var(--bad);stroke-width:1;stroke-dasharray:3 4;opacity:.8}
+.look text,.nw text{fill:var(--muted);font-size:11px;font-family:var(--font-body);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+
+/* net worth by month */
+.chart.nw{min-height:150px;margin-top:6px}
+.nw .bar{fill:color-mix(in srgb,var(--acc) 38%,transparent)}
+.nw .bar.on{fill:var(--acc)}
+.nw .bar.neg{fill:color-mix(in srgb,var(--bad) 55%,transparent)}
+.nw .bar.neg.on{fill:var(--bad)}
+
+/* scan: the list of what was read */
+.scanrow{grid-template-columns:auto minmax(0,1fr) auto auto;cursor:pointer}
+.scanrow input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--acc)}
+.scanrow select{max-width:8.6em;padding-top:6px;padding-bottom:6px;min-height:36px;font-size:13px}
+
+/* the entry sheet: scan, split */
+.scanbtn{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px dashed var(--line2);background:var(--card2);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.scanbtn b{display:block;font-weight:600;font-size:14.5px}
+.scanbtn small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.splitrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+.splitrow .iconbtn{width:40px;height:40px;display:grid;place-items:center}
+#splitBox{gap:10px}
+#tagSuggest{flex-wrap:wrap;margin-top:6px}
+#tagSuggest:empty{display:none}
+#tagSuggest .chip{padding:5px 11px;font-size:12.5px}
+
+/* undo in the toast */
+#toast.has-btn{display:flex;align-items:center;gap:14px;padding-right:8px;width:max-content}
+.toast-undo{flex:none;border:0;border-radius:999px;padding:7px 14px;background:var(--inv);color:var(--ink);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+
+/* the pace warning inside the coloured Safe to spend card */
+.safe .pwarn{color:var(--ink);background:color-mix(in srgb,var(--inv) 30%,transparent)}
