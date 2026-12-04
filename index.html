@@ -39,7 +39,7 @@ h1,h2,h3,p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px}
 button,label,summary{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 svg{display:block}
@@ -716,8 +716,9 @@ function renderStatus(){
   document.querySelectorAll('[data-status]').forEach(function(el){ el.className = 'status ' + cls; el.lastElementChild.textContent = t; });
 }
 var toastTimer;
-function toast(msg, u){
-  var el = $('toast'); el.textContent = msg; el.classList.toggle('has-btn', !!u);
+function toast(msg, u, mind){
+  var L = mind && MIND && MIND.line ? MIND.line() : null, el = $('toast'); el.textContent = ''; el.classList.toggle('has-btn', !!u);
+  if (L) { el.append(h('span', {class:'toast-msg'}, msg, h('span', {class:'toast-line', text:'✦ ' + L.say}))); msg += ' ' + L.say; } else el.textContent = msg;
   if (u) el.append(h('button', {type:'button', class:'toast-undo', text:'Undo', onclick:function(){ el.hidden = true; clearTimeout(toastTimer); undoTo(u); }}));
   el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, u ? 9000 : Math.min(7000, Math.max(3200, 1600 + msg.length * 45)));
 }
@@ -770,9 +771,25 @@ function renderAll(){
   if (state.view === 'invest') { try { if (PLAN && PLAN.invest) PLAN.invest($('view-invest')); else $('view-invest').textContent = 'This tab could not load. Reload the page.'; } catch (e) {} }
   if (state.view === 'setup') { if (document.activeElement !== $('b_limit')) $('b_limit').value = state.settings.limit ? String(state.settings.limit) : ''; renderAccounts(); try { if (PLAN) PLAN.setup(); } catch (e) {} try { if (MORE) MORE.setup(); } catch (e) {} }
   try { mistTop(r); } catch (e) {}
+  try { tabLine(); } catch (e) {}
   applyFold(); drawCharts(); todayStrip();
   if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
 }
+/* His mindset lines (mind.js): a new one each time a tab opens, the same one while it stays open, another on a tap. */
+var lineView = '', curLine = null, stripAlt = false, stripText = '';
+function pickLine(force){ if (!MIND || !MIND.line) return null; if (force || !curLine || state.view !== lineView) { lineView = state.view; curLine = MIND.line(); } return curLine; }
+function lineBtn(cls){
+  var L = pickLine(); if (!L) return null;
+  var t = h('span', {class:'ml-t', text:L.tag}), x = h('span', {class:'ml-x', text:L.text}), b = h('button', {type:'button', class:cls + ' mline-b'}, t, x);
+  function label(l){ b.setAttribute('aria-label', l.tag + ': ' + l.text + '. Tap for another.'); }
+  label(L);
+  b.onclick = function(ev){ if (ev) ev.stopPropagation(); var n = pickLine(true); if (!n) return; t.textContent = n.tag; x.textContent = n.text; label(n); b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); };
+  return b;
+}
+function tabLine(){ var top = document.querySelector('.head-t'); if (!top) return; var old = top.querySelector('.mline'); if (old) old.remove(); if (state.view === 'overview') return; var b = lineBtn('mline'); if (b) top.append(b); }
+/* The today strip swaps to one of his lines every 6 seconds, then back. */
+function stripSwap(){ var el = $('today'); if (!el || el.hidden) return; var tb = el.querySelector('.tb'); if (!tb) return; stripAlt = !stripAlt; if (stripAlt) { var L = MIND && MIND.line ? MIND.line() : null; if (L) { stripText = L.say; tb.textContent = '✦ ' + stripText; } } el.classList.toggle('alt', stripAlt); }
+setInterval(stripSwap, 6000);
 /* The misty top of Overview: the date, a greeting, and one big thin number (what is safe to spend today, worked out
    like the Safe to spend card), with Ask and Search. It replaces the title only on Overview. */
 function mistTop(r){
@@ -796,11 +813,11 @@ function mistTop(r){
     h('span', {class:'mist-l', text:label}), big, sub ? h('span', {class:'mist-s', text:sub}) : null);
   var ask = document.querySelector('#view-overview .askbar'), pills = h('div', {class:'mist-pills'});
   if (ask) pills.append(h('button', {type:'button', class:'mist-pill dark', onclick:function(){ var a = document.querySelector('#view-overview .askbar'); if (a) a.click(); }}, h('span', {class:'spark', 'aria-hidden':'true', text:'✦'}), 'Ask'));
-  pills.append(h('button', {type:'button', class:'mist-pill', onclick:function(){ goFiltered({}); setTimeout(function(){ try { $('q').focus(); } catch (e) {} }, 60); }}, icon('search'), 'Search'));
+  pills.append(h('button', {type:'button', class:'mist-pill', onclick:function(){ goFiltered({}); var w = document.querySelector('.search-w'); if (w) { w.classList.remove('lit'); void w.offsetWidth; w.classList.add('lit'); } }}, icon('search'), 'Search'));
   var mist = h('div', {class:'mist' + (kind ? ' ' + kind : '')},
     h('span', {class:'mist-d', text:d.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'})}),
     h('span', {class:'mist-g', text:(hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ', Garry'}),
-    main, pills);
+    lineBtn('mist-m'), main, pills);
   head.insertBefore(mist, head.firstChild);
 }
 /* The today strip (phone only): what is safe to spend today and how far payday is, worked out the same way as the
@@ -818,8 +835,10 @@ function todayStrip(){
   else if (MORE && (ms = MORE.strip(v, t))) { kind = ms.kind; parts = ms.parts.concat([pay]); }
   else if (v.left < 0) { kind = 'bad'; parts = [h('span', null, 'Over by ', h('b', {text:money(-v.left)}), ' today'), pay]; }
   else parts = [h('span', null, h('b', {text:money(v.left)}), ' safe today'), pay];
-  el.className = 'today' + (kind ? ' ' + kind : ''); el.textContent = ''; el.append(h('i'));
-  parts.forEach(function(x, i){ if (i) el.append(h('span', {class:'sep', text:'·'})); el.append(typeof x === 'string' ? h('span', {text:x}) : x); });
+  if (!stripText && MIND && MIND.line) { var L0 = MIND.line(); if (L0) stripText = L0.say; }
+  el.className = 'today' + (kind ? ' ' + kind : '') + (stripText ? ' has-line' : '') + (stripText && stripAlt ? ' alt' : ''); el.textContent = ''; el.append(h('i'));
+  var fa = h('span', {class:'tf ta'}), faces = h('span', {class:'tfs'}, fa, stripText ? h('span', {class:'tf tb', 'aria-hidden':'true', text:'✦ ' + stripText}) : null); el.append(faces);
+  parts.forEach(function(x, i){ if (i) fa.append(h('span', {class:'sep', text:'·'})); fa.append(typeof x === 'string' ? h('span', {text:x}) : x); });
   label = parts.map(function(x){ return typeof x === 'string' ? x : x.textContent; }).join(', ');
   el.setAttribute('aria-label', label + '. ' + (to === 'setup' ? 'Opens Setup.' : 'Opens today’s details.'));
   el.onclick = function(){ if (to === 'setup') { goSetup(np ? 'b_limit' : 'pay_next'); return; } if (MORE) MORE.todaySheet(); else go('overview'); };
@@ -1341,7 +1360,7 @@ $('entryForm').addEventListener('submit', function(ev){
   closeSheet(); renderAll();
   /* Say what the account shows now, so the change is visible the moment the entry is saved. */
   var note = [acId, other].map(function(id){ var acc = id && acct(id), l = acc && LIVE[acc.id]; return l && newer(acc, tx) ? ' ' + acc.name + ': ' + standing(acc, l.v) + '.' : ''; }).join('');
-  toast((x ? 'Saved ' : 'Added ') + (w || catName(tx.c)) + ', ' + money(tx.a) + '.' + (parts.length ? ' Split into ' + (parts.length + 1) + ' parts.' : '') + (tx.pb ? ' Counted as paid back.' : '') + note, u);
+  toast((x ? 'Saved ' : 'Added ') + (w || catName(tx.c)) + ', ' + money(tx.a) + '.' + (parts.length ? ' Split into ' + (parts.length + 1) + ' parts.' : '') + (tx.pb ? ' Counted as paid back.' : '') + note, u, true);
 });
 
 /* ---------- setup ---------- */
@@ -1477,7 +1496,7 @@ function renderImport(){
       var now = Date.now(), u = snap(); putTx(fresh.map(function(t, i){ t.t = now - i; return {id:newId() + i.toString(36), tx:t}; }));
       state.imp = {done:'Imported ' + fresh.length + ' entries into ' + name + '.'}; $('i_file').value = ''; $('i_paste').value = '';
       rebuild(); if (state.period !== 'all' && dates[0] < range()[0]) state.period = 'all';
-      renderAll(); renderImport(); toast('Imported ' + fresh.length + ' entries.', u);
+      renderAll(); renderImport(); toast('Imported ' + fresh.length + ' entries.', u, true);
     }}),
     h('button', {type:'button', class:'btn ghost', text:'Swap in and out', onclick:function(){ imp.flip = !imp.flip; renderImport(); }}),
     h('button', {type:'button', class:'btn ghost', text:'Cancel', onclick:function(){ state.imp = null; $('i_file').value = ''; renderImport(); }})));

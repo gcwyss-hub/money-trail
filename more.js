@@ -698,7 +698,7 @@ function showScan(rows){
   go.addEventListener('click', function(){
     if (!state.canWrite) return; var u = A.snap(), now = Date.now(), tg = tripTag(), add = [];
     rows.forEach(function(r, i){ if (!r.on) return; var tx = {d:r.d, a:r.a, w:r.w, c:r.f === 'in' ? 'income' : r.c, ac:ac.value, f:r.f, x:false, t:now - i}; if (tg) tx.g = [tg]; add.push({id:newId() + i.toString(36), tx:tx}); });
-    A.putTx(add); sdlg.close(); A.render(); A.toast('Added ' + add.length + (add.length === 1 ? ' entry' : ' entries') + ' to ' + acct(ac.value).name + '.', u);
+    A.putTx(add); sdlg.close(); A.render(); A.toast('Added ' + add.length + (add.length === 1 ? ' entry' : ' entries') + ' to ' + acct(ac.value).name + '.', u, true);
   });
   b.append(h('p', {class:'hint', text:'Untick anything that is wrong or already here. Nothing is saved until you tap Add.'}), fieldBox('Paid with', ac), list, h('div', {class:'btns'}, go), h('p', {class:'hint', text:'Read by Claude with your own key, so it can be wrong. Check each amount.'}));
   count();

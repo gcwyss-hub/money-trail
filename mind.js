@@ -306,5 +306,24 @@ function lessons(){
   ldlg.open();
 }
 
-return {norm:norm, card:mindCard, morning:morning, checkIn:checkIn, release:release, lessons:lessons};
+/* ---------- lines shown around the app ----------
+   His own chosen beliefs, feelings, actions and goals from all four areas (or the examples until he edits them),
+   plus the lesson titles. Only the side he chose is ever shown, never what it replaces. */
+var lastLine = '';
+function areaOf(k){ var m = S().mind, a = m && m.areas && m.areas[k]; return a || START[k]; }
+function pool(){
+  var out = [];
+  AREAS.forEach(function(ar){ var x = areaOf(ar[0]);
+    if (x.goal) out.push(['My goal', x.goal]);
+    (x.bel || []).forEach(function(p){ if (p && p[1]) out.push(['I believe', p[1]]); });
+    (x.feel || []).forEach(function(p){ if (p && p[1]) out.push(['I feel', p[1]]); });
+    (x.act || []).forEach(function(s){ if (s) out.push(['Today I', s]); }); });
+  LESSONS.forEach(function(L){ out.push(['Remember', L[0]]); });
+  return out;
+}
+function line(){ var p = pool(), i = 0, n = 0; if (!p.length) return null; do { i = Math.floor(Math.random() * p.length); } while (p.length > 1 && p[i][1] === lastLine && ++n < 8); lastLine = p[i][1]; return {tag:p[i][0], text:p[i][1], say:sayIt(p[i][0], p[i][1])}; }
+/* the same line as one sentence, for the strip and the Saved message */
+function sayIt(tag, t){ if (tag === 'I feel') return 'I feel ' + (/^I\b/.test(t) || !/^[A-Z][a-z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)); if (tag === 'My goal') return 'My goal: ' + t; return t; }
+
+return {line:line, norm:norm, card:mindCard, morning:morning, checkIn:checkIn, release:release, lessons:lessons};
 };
