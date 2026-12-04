@@ -1,0 +1,58 @@
+/* Money Trail plan cards: safe to spend, coming up, targets, goal, and their Setup forms. Uses the page's own tokens. */
+.safe{border-color:#24503a;background:radial-gradient(95% 130% at 0% 0%,rgba(60,203,108,.2),transparent 62%),var(--card)}
+.safe.warn{border-color:#5a2a2c;background:radial-gradient(95% 130% at 0% 0%,rgba(243,123,121,.2),transparent 62%),var(--card)}
+.sbig{font-family:var(--font-display);font-weight:700;font-size:clamp(42px,12vw,64px);line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sbig small{font-size:.3em;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:8px;white-space:nowrap}
+.calc{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:13px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;gap:12px;color:var(--ink2)}
+.calc div.tot{color:var(--ink);font-weight:600;border-top:1px dashed var(--line);padding-top:8px}
+.tag.late{background:var(--bad-soft);border-color:var(--bad-soft);color:var(--bad)}
+.row.payrow .t{color:var(--good)}
+.bill-edit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) 64px minmax(0,1.1fr) 38px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bill-edit:first-child{border-top:0;padding-top:0}
+.capgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:760px){
+  .bill-edit{grid-template-columns:minmax(0,1fr) 58px minmax(0,1.1fr) 38px}
+  .bill-edit>:first-child{grid-column:1 / -1}
+}
+/* Invest tab */
+.tag.ok{background:var(--good-soft);border-color:var(--good-soft);color:var(--good)}
+.psteps{display:flex;flex-direction:column}
+.pstep{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.pstep:first-child{border-top:0;padding-top:0}
+.pstep.done .rank{background:var(--good-soft);color:var(--good)}
+.pbody{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pbody .t{font-weight:600;overflow-wrap:anywhere}
+.pbody .meter{margin-top:0}
+.pput{font-size:13.5px;font-weight:600;color:var(--good)}
+/* Ask: the chat sheet. The message box sits at the top so a phone keyboard never covers it; the newest answer is listed first. */
+.askbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 16px;min-height:50px;color:var(--muted);font-size:14.5px}
+.askbar .ico{color:var(--ink2)}
+.chat-top{flex:none;display:flex;flex-direction:column;gap:8px;padding:2px 18px 12px;border-bottom:1px solid var(--line)}
+.chat-in{display:flex;gap:8px;align-items:center}
+.chat-in .search{flex:1 1 auto;min-width:0;background:var(--card2)}
+.chat-in .btn{flex:none;min-width:74px}
+.chat-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:14px 18px calc(18px + env(safe-area-inset-bottom, 0px))}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chat-log{display:flex;flex-direction:column;gap:20px}
+.cx{display:flex;flex-direction:column;gap:8px}
+.cb{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.cb.me{align-self:flex-end;background:var(--ink);color:var(--inv);border-bottom-right-radius:6px}
+.cb.ai{align-self:flex-start;background:var(--card2);color:var(--ink);border-bottom-left-radius:6px}
+.cb.err{color:var(--bad)}
+.cnotes{display:flex;flex-direction:column;gap:6px}
+.cnotes:empty{display:none}
+.cnote{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:13px;font-weight:500;color:var(--good);background:var(--good-soft);border-radius:12px;padding:8px 12px}
+.cnote.gone{color:var(--muted);background:var(--card2)}
+.cnote .linkbtn{color:var(--ink)}
+/* Before you buy, warnings, attachments */
+.buy{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:13px}
+.buy label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.buyrow{display:flex;gap:8px;align-items:center}
+.buyrow input{flex:1 1 auto;min-width:0}
+.buyrow .btn{flex:none;min-height:44px}
+.buyout{font-size:14px;color:var(--ink2);min-height:1.45em}
+.buyout.yes{color:var(--good)} .buyout.no{color:var(--bad)}
+.pwarn{font-size:13.5px;color:var(--bad);background:var(--bad-soft);border-radius:12px;padding:9px 12px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.chat-in .iconbtn{flex:none;width:46px;height:46px;border-radius:14px;cursor:pointer;position:relative}
