@@ -327,3 +327,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @media (hover:hover){ .arow:hover .arow-t b{color:var(--acc)} }
 .act-more{align-self:center}
 @media (max-width:380px){ .as-big{font-size:40px} .segs button{font-size:12px} }
+
+/* iPhones redraw every frosted panel on each frame while the lights drift, and a frosted menu over frosted cards
+   draws broken pieces near the bottom of the screen. So the menu is a near-solid pill, and the Activity cards
+   (one per day, so there are many) are plain glass colour with no blur behind them. */
+.tabbar{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+#view-activity .card{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--hi),0 10px 26px rgba(0,0,0,.2)}
+:root[data-theme="light"] #view-activity .card{box-shadow:var(--hi),0 8px 22px rgba(30,45,80,.08)}
+/* The page fades into the background below the floating menu, so rows never peek out cut in half under it. */
+@media (max-width:999px){
+  body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:14;pointer-events:none;height:calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 60px);background:linear-gradient(to bottom,transparent,var(--bg) 50%)}
+}
