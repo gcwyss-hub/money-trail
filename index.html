@@ -413,8 +413,10 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink2)}
 <link rel="stylesheet" href="plan.css">
 <link rel="stylesheet" href="skin.css">
 <link rel="stylesheet" href="more.css">
+<link rel="stylesheet" href="mind.css">
 <script src="plan.js"></script>
 <script src="more.js"></script>
+<script src="mind.js"></script>
 
 <script>
 (function(){
@@ -631,7 +633,7 @@ function putTx(list){
 function removeTx(id, ym){ var m = Object.assign({}, state.months[ym]); delete m[id]; if (Object.keys(m).length) state.months[ym] = m; else delete state.months[ym]; replaceMonth(ym); }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 /* Kept as they are even if the extra module fails to load, so nothing is lost on the next save. */
-var EXTRA = ['notPair', 'owed', 'aside', 'roll', 'aim', 'paySeen', 'recapSeen', 'monthSeen', 'tfsa', 'goals', 'debtOrder', 'watch', 'trip', 'rules2', 'hide'];
+var EXTRA = ['notPair', 'owed', 'aside', 'roll', 'aim', 'paySeen', 'recapSeen', 'monthSeen', 'tfsa', 'goals', 'debtOrder', 'watch', 'trip', 'rules2', 'hide', 'mind'];
 /* Undo: a copy of everything taken just before a change, put back with one tap. */
 function snap(){ return {months:clone(state.months), settings:clone(state.settings)}; }
 function undoTo(u){
@@ -653,6 +655,7 @@ function normSettings(data){
     ['pay', 'cushion', 'bills', 'caps', 'goal'].concat(EXTRA).forEach(function(k){ if (data[k] != null) d[k] = clone(data[k]); });
     try { if (PLAN) PLAN.norm(d); } catch (e) {}
     try { if (MORE) MORE.norm(d); } catch (e) {}
+    try { if (MIND) MIND.norm(d); } catch (e) {}
   }
   if (!d.accounts.length) d.accounts = defaults().accounts;
   return d;
@@ -882,8 +885,8 @@ function renderOverview(inP, spend, r){
   try { if (PLAN) PLAN.cards(grid); } catch (e) {}
   try { if (MORE) MORE.cards(grid); } catch (e) {}
   grid.append(whereCard(spend, total), insightCard(spend, prevPoint, pv, r, total), dailyCard(spend, r), accountCard(inP, spend, total), placesCard(spend), recentCard(inP));
-  var planTop = null, moreTop = null; try { planTop = PLAN && PLAN.top(); } catch (e) {} try { moreTop = MORE && MORE.top(); } catch (e) {}
-  root.replaceChildren.apply(root, [banner, moreTop, planTop, grid].filter(Boolean));
+  var planTop = null, moreTop = null, mindTop = null; try { planTop = PLAN && PLAN.top(); } catch (e) {} try { moreTop = MORE && MORE.top(); } catch (e) {} try { mindTop = MIND && MIND.card(); } catch (e) {}
+  root.replaceChildren.apply(root, [banner, moreTop, planTop, mindTop, grid].filter(Boolean));
   countTo(big, total, state.period + (DEMO ? ':sample' : ''));
 }
 /* The row of white tiles under the top card: one number each, with a tiny picture of it. Tapping one opens its entries. */
@@ -1159,9 +1162,12 @@ function renderActivity(inP){
 
 /* ---------- plan: safe to spend, bills, targets, goal (plan.js). If that file fails to load, the rest still works. ---------- */
 var MORE = null;
+var MIND = null;
 var PLAN = null; try { if (window.MoneyTrailPlan) PLAN = window.MoneyTrailPlan({held:function(t){ return MORE ? MORE.held(t) : {amt:0, n:0}; }, more:function(){ return MORE; }, h:h, icon:icon, tile:tile, card:card, link:link, money:money, money0:money0, cents:cents, today:today, addDays:addDays, daysBetween:daysBetween, toDate:toDate, ymd:ymd, acct:acct, placeKey:placeKey, guessCat:guessCat, isSpend:isSpend, catName:catName, CAT:CAT, parseAmount:parseAmount, newId:newId, fieldBox:fieldBox, state:state, saveSettings:saveSettings, toast:toast, goSetup:goSetup, goFiltered:goFiltered, putTx:putTx, removeTx:removeTx, render:renderAll, requestRender:requestRender, real:function(){ return REAL; }, live:function(){ return LIVE; }, demo:function(){ return DEMO; }}); } catch (e) { PLAN = null; }
 /* ---------- more: pairs, the review pile, set-asides, goals, the look ahead and the rest (more.js) ---------- */
 try { if (window.MoneyTrailMore) MORE = window.MoneyTrailMore({h:h, s:s, icon:icon, tile:tile, card:card, link:link, money:money, money0:money0, cents:cents, today:today, addDays:addDays, daysBetween:daysBetween, toDate:toDate, ymd:ymd, niceDay:niceDay, acct:acct, acctName:acctName, shortAcct:shortAcct, initials:initials, placeKey:placeKey, titleCase:titleCase, guessCat:guessCat, isSpend:isSpend, catName:catName, CAT:CAT, PICK:PICK, parseAmount:parseAmount, newId:newId, fieldBox:fieldBox, state:state, saveSettings:saveSettings, toast:toast, go:go, goSetup:goSetup, goFiltered:goFiltered, searchFor:searchFor, putTx:putTx, removeTx:removeTx, updateTx:updateTx, snap:snap, render:renderAll, real:function(){ return REAL; }, live:function(){ return LIVE; }, demo:function(){ return DEMO; }, loading:loading, effect:effect, touches:touches, mount:function(fn){ mounts.push(fn); }, niceCeil:niceCeil, openSheet:openSheet, later:requestRender, plan:function(){ return PLAN; }}); } catch (e) { MORE = null; }
+/* ---------- mindset: a 30-day practice, check-ins and the lessons (mind.js) ---------- */
+try { if (window.MoneyTrailMind) MIND = window.MoneyTrailMind({h:h, icon:icon, card:card, link:link, money0:money0, today:today, addDays:addDays, daysBetween:daysBetween, toDate:toDate, ymd:ymd, fieldBox:fieldBox, state:state, saveSettings:saveSettings, toast:toast, later:requestRender, real:function(){ return REAL; }, demo:function(){ return DEMO; }, loading:loading}); } catch (e) { MIND = null; }
 
 /* ---------- navigation ---------- */
 function go(v){ if (!/^(overview|activity|invest|import|setup)$/.test(v)) v = 'overview'; if (v !== 'activity') state.review = false; state.view = v; try { if (location.hash !== '#' + v) location.hash = v; } catch (e) {} renderAll(); window.scrollTo(0, 0); }
