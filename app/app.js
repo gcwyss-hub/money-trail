@@ -170,7 +170,7 @@ async function connect(repo, token, out){
 function settings(){
   var c = conn(), out = h('p', {class:'note', hidden:true, role:'status'}), box = h('div');
   if (c) box.append(h('p', {class:'say', text:'Syncing with ' + c.repo + '.'}), btn('main', 'Sync now', function(){ close(); sync().then(function(e){ toast(e ? 'Sync did not work. Your data is still on this phone.' : 'Synced'); }); }), btn('sec del', 'Disconnect on this phone', function(e){ sure(e.target, 'Tap again to disconnect', function(){ drop(SKEY); status('off'); close(); }); }));
-  else { var r = h('input', {placeholder:'your-name/money-data', autocapitalize:'none', autocomplete:'off', spellcheck:'false'}), k = h('input', {type:'password', autocomplete:'off'}); box.append(h('p', {class:'say', text:'Optional and free. It keeps a copy in your own private GitHub repository, so every device shows the same numbers.'}), h('ol', {class:'steps'}, h('li', {text:'On GitHub, make a new private repository called money-data.'}), h('li', {text:'Make a fine-grained token for only that repository, with Contents set to Read and write.'}), h('li', {text:'Paste both here.'})), field('Repository', r), field('Token', k), out, btn('main', 'Connect', function(){ connect(r.value, k.value, out); })); }
+  else { var r = h('input', {value:/\.github\.io$/.test(location.hostname) ? location.hostname.split('.')[0] + '/money-data' : null, placeholder:'your-name/money-data', autocapitalize:'none', autocomplete:'off', spellcheck:'false'}), k = h('input', {type:'password', autocomplete:'off'}); box.append(h('p', {class:'say', text:'Optional and free. It keeps a copy in your own private GitHub repository, so every device shows the same numbers.'}), h('ol', {class:'steps'}, h('li', {text:'On GitHub, make a new private repository called money-data.'}), h('li', {text:'Make a fine-grained token for only that repository, with Contents set to Read and write.'}), h('li', {text:'Paste both here.'})), field('Repository', r), field('Token', k), out, btn('main', 'Connect', function(){ connect(r.value, k.value, out); })); }
   open('Data and sync', box, btn('sec', 'Load data file', pick), D ? btn('sec', 'Save a backup', backup) : null);
 }
 
@@ -180,6 +180,8 @@ sheet.addEventListener('click', function(e){ if (e.target === sheet) close(); })
 document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && !sheet.open) { render(); sync(); } });
 try { D = clean(JSON.parse(get(KEY))); } catch (e) { D = null; }
 status(conn() ? 'busy' : 'off'); render(false); sync();
+setInterval(function(){ if (document.visibilityState === 'visible' && !sheet.open && conn()) sync(); }, 45000);
+window.addEventListener('online', function(){ sync(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
