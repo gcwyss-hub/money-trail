@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#090d10">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6f1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1411">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,15 +18,36 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="add.css">
+<link rel="stylesheet" href="activity.css">
+<link rel="stylesheet" href="insights.css">
+<link rel="stylesheet" href="plan.css">
+<link rel="stylesheet" href="bills.css">
+<link rel="stylesheet" href="settings.css">
 </head>
 <body>
-<header class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span><b>Money Trail</b><button type="button" id="status"><i></i><span></span></button></header>
-<nav class="tabs" aria-label="Pages"><button type="button" data-view="home">Home</button><button type="button" data-view="plan">Plan</button></nav>
-<main id="main"></main>
-<div class="addbar" id="addbar"><button type="button" id="add">+&ensp;Add transaction</button></div>
-<dialog id="sheet"></dialog>
+<a class="skip" href="#main">Skip to the page</a>
+<main id="main" tabindex="-1"></main>
+<nav id="nav" aria-label="Pages" hidden></nav>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
+<noscript><p class="noscript">Money Trail needs JavaScript turned on.</p></noscript>
+<script src="core.js"></script>
+<script src="store.js"></script>
+<script src="icons.js"></script>
+<script src="trail2d.js"></script>
+<script src="trail3d.js"></script>
+<script src="ui.js"></script>
+<script src="home.js"></script>
+<script src="add.js"></script>
+<script src="activity.js"></script>
+<script src="insights.js"></script>
+<script src="plan.js"></script>
+<script src="bills.js"></script>
+<script src="settings.js"></script>
+<script src="start.js"></script>
 </body>
 </html>
+<!-- version 20261228a -->

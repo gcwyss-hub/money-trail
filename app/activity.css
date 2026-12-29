@@ -1,0 +1,88 @@
+/* Activity: search with its answer, the last 14 days, and the list by day. */
+.ac-page{--ac-lid:calc(var(--top) + 14px + 1.27rem)}                 /* the height of the bar on top: its padding and one line of text */
+.ac-side>*+*{margin-top:12px}
+.ac-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* search */
+.ac-find{position:relative}.ac-find>.ic{position:absolute;left:16px;top:50%;translate:0 -50%;width:21px;height:21px;color:var(--mut);pointer-events:none}
+.ac-field{padding:0 48px 0 46px}.ac-field::-webkit-search-cancel-button,.ac-field::-webkit-search-decoration{display:none;-webkit-appearance:none}
+.ac-clear{position:absolute;right:4px;top:50%;translate:0 -50%;width:44px;height:44px;display:grid;place-items:center;color:var(--mut)}.ac-clear .ic{width:20px;height:20px}
+.ac-key{display:none}
+.ac-hit{font-style:normal;color:var(--go)}
+
+/* the answer: always the same height, so the chips under it stay put while he types */
+.ac-answer{display:flex;align-items:center;gap:14px;min-height:2.1rem;margin-inline:4px;color:var(--mut);font-size:.92rem;white-space:nowrap}
+.ac-answer b{font-weight:600;font-size:1rem;color:var(--ink)}.ac-answer .big{font-size:min(1.7rem,8.2vw);margin-right:.1em}
+.ac-answer>span:not(.sr){display:grid;font-size:.8rem;line-height:1.25}
+
+/* chips */
+.ac-chips .chip span{overflow:hidden;text-overflow:ellipsis;max-width:56vw}.ac-dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.ac-all{--c:var(--faint)}.ac-came{--c:var(--good);--t:var(--good)}
+
+/* the last 14 days */
+.ac-card{--ac-h:58px;padding:13px 16px 11px;container-type:inline-size}
+.ac-card .ch{margin:0 0 10px;font-size:.86rem;color:var(--mut)}.ac-card .ch h2{font-size:inherit;font-weight:650;letter-spacing:inherit}.ac-card .ac-named{color:var(--ink)}
+.ac-plot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:8px}
+.ac-days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));position:relative;touch-action:pan-y pinch-zoom;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ac-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;height:calc(var(--ac-h) + 29px);font-size:.75rem;font-weight:600;color:var(--mut);transition:opacity .2s}
+.ac-col>span{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;flex:none}.ac-today>span{background:var(--ink);color:var(--bg)}
+.ac-bar{width:min(15px,64%);height:max(5px,calc(var(--v)*var(--ac-h)));border-radius:5px 5px 2px 2px;background:var(--c);transform-origin:bottom}
+.ac-zero{width:4px;height:4px;border-radius:50%;background:var(--faint);opacity:.5}
+.enter .ac-bar{animation:ac-grow .6s var(--ease) calc(.12s + var(--i)*14ms) backwards}@keyframes ac-grow{from{transform:scaleY(0)}}
+.ac-dim .ac-col{opacity:.35}.ac-dim .ac-on{opacity:1}
+.ac-line{position:absolute;left:0;right:0;bottom:calc(29px + var(--v)*var(--ac-h));border-top:1.5px dashed var(--faint);opacity:.75;pointer-events:none}
+.ac-avg{margin-bottom:calc(29px + var(--v)*var(--ac-h));translate:0 50%;font-size:.75rem;line-height:1.2;color:var(--mut)}.ac-avg .amt{display:block;font-size:.86rem;font-weight:650;color:var(--ink)}
+.ac-card .say{margin-top:8px}.ac-gap .link{min-height:44px;margin:-8px 0}
+
+/* the bills row under it */
+.ac-picture:not([hidden])+.ac-bills{border-top:1px solid var(--line);margin-top:9px;padding-top:5px}
+.ac-bills .row{width:calc(100% + 12px);margin:0 -6px -5px}.ac-bills .row b,.ac-bills .row small{white-space:normal;text-wrap:balance;line-height:1.25}
+@container (max-width:330px){.ac-bills .tile{display:none}}          /* the words need the room more than the icon does */
+.ac-chev{width:18px;height:18px;color:var(--faint);margin-left:-4px}
+
+/* a pay period: name, total, and which accounts the money left from */
+.ac-lap>h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:1.3rem;font-weight:720;letter-spacing:-.026em;padding:22px 16px 0}.ac-lap>h2 .amt{font-size:1.12rem;letter-spacing:-.015em}
+.ac-split{display:flex;gap:2px;height:5px;margin:9px 16px 3px}.ac-split i{flex:var(--w) 1 0;min-width:4px;border-radius:3px;background:var(--c)}
+.ac-fixed{margin:7px 16px 0;font-size:.82rem;color:var(--mut)}
+.ac-lap>.ac-rows{margin-top:10px}
+
+/* a day. Days out of sight are not drawn, and their height is worked out from the number of rows, so the scroll bar stays true */
+.ac-day{margin:0 calc(var(--pad)*-1);padding:0 var(--pad) 8px;content-visibility:auto;contain-intrinsic-block-size:auto calc(var(--n)*max(58px,2.457rem + 17px) + 1.242rem + 32px)}
+.ac-day h3{position:sticky;top:var(--ac-lid);z-index:3;display:flex;justify-content:space-between;gap:12px;margin:0 calc(var(--pad)*-1);padding:9px calc(var(--pad) + 16px) 7px;font-size:.92rem;font-weight:650;color:var(--mut)}
+.ac-stuck h3::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 1px 0 var(--line)}
+.ac-list{overflow-anchor:none}                                       /* the page itself keeps his place, see settle() */
+.ac-rows{background:var(--card);border-radius:22px;padding:4px 10px;position:relative;overflow:hidden}
+.ac-rows .row{touch-action:pan-y pinch-zoom;scroll-margin:calc(var(--ac-lid) + 46px) 0 calc(var(--bar) + var(--bot) + 20px)}
+.ac-rows small span+span::before{content:" · "}.ac-moved{display:none}.ac-rows small .ac-moved:first-child+span::before{content:none}
+@media(max-width:979px){.ac-when+.ac-cat{position:absolute;clip-path:inset(50%)}}      /* the date takes its place; the icon still says it, and VoiceOver reads it */
+.ac-fresh{animation:ac-fresh 1.6s ease-out}@keyframes ac-fresh{from{background:color-mix(in oklab,var(--go) 26%,var(--card))}}
+
+/* swiped to the left */
+.ac-bin{position:absolute;right:0;width:100%;display:flex;background:var(--bad);color:var(--card);font-weight:650;font-size:.78rem;transform:translateX(100%)}
+.ac-bin span{width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .3s var(--spring)}.ac-bin .ic{width:23px;height:23px}.ac-sure span{transform:scale(1.18)}
+.ac-glide{transition:transform .32s var(--ease)}
+
+/* nothing to show */
+.ac-empty{text-align:center;padding:44px 20px 20px}.ac-empty h2{font-size:1.3rem;font-weight:720;letter-spacing:-.026em;text-wrap:balance;overflow-wrap:anywhere}.ac-empty p{color:var(--mut);margin:6px auto 0;max-width:19rem;text-wrap:balance}
+.ac-go{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:18px}.ac-go .btn.main{width:auto;padding:0 26px 0 20px}
+.ac-new .ac-side{display:none}.ac-first>.ac-rows{margin-top:6px;-webkit-mask:linear-gradient(#000,#0000 92%);mask:linear-gradient(#000,#0000 92%)}.ac-first .ac-empty{padding-top:10px}
+.ac-ghost{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 6px}.ac-ghost i{height:12px;width:38%;border-radius:6px;background:var(--card2)}.ac-ghost i:last-child{width:15%;margin-left:auto}
+
+/* ---------- a wide screen: the list as a table, search and filters beside it ---------- */
+@media(min-width:980px){
+  .ac-page{display:grid;grid-template-columns:minmax(0,1fr) 332px;grid-template-rows:auto 1fr;column-gap:26px}
+  .ac-page>.title{grid-area:1/1}.ac-main{grid-area:2/1}
+  .ac-side{grid-area:1/2/3;align-self:start;position:sticky;top:14px;transition:transform .25s var(--ease)}.ac-down .ac-side{transform:translateY(2.2rem)}    /* makes room for the bar on top */
+  .ac-side .ac-chips{flex-wrap:wrap;margin-inline:0;padding:0;overflow:visible}.ac-chips .chip span{max-width:232px}
+  .ac-field:placeholder-shown:not(:focus)~.ac-key{position:absolute;right:13px;top:50%;translate:0 -50%;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);color:var(--mut);font:600 .82rem/1 ui-monospace,monospace;pointer-events:none}
+  .ac-lap:first-child>h2{padding-top:6px}
+  .ac-day{margin:0 -12px;padding:0 12px 6px;contain-intrinsic-block-size:auto calc(var(--n)*46px + 1.242rem + 26px)}.ac-day h3{margin:0 -12px;padding:8px 28px 6px}.ac-stuck h3::before{border-radius:0 0 14px 14px}
+  .ac-rows{border-radius:18px;padding:3px 10px}
+  .ac-rows .row{display:grid;grid-template-columns:32px minmax(0,1.75fr) minmax(0,.95fr) minmax(0,1.2fr) 5.6rem;min-height:46px;padding:4px 6px;border-radius:12px;scroll-margin-bottom:40px}
+  .ac-lap>.ac-rows .row{grid-template-columns:32px minmax(0,1.5fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,1.15fr) 5.6rem}
+  .ac-rows .rt,.ac-rows small{display:contents}.ac-rows .row b,.ac-rows .row>.amt{font-size:.95rem}.ac-rows small span{font-size:.86rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac-rows small span+span::before{content:none}.ac-moved{display:block}
+  .ac-rows .row>.amt{text-align:right}.ac-rows .tile{width:32px;height:32px;border-radius:10px}.ac-rows .tile .ic{width:18px;height:18px}.ac-rows .row+.row::before{left:50px}
+  .ac-first{max-width:620px}
+}
+@media(prefers-reduced-transparency:reduce){.ac-stuck h3::before{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* version 20261228a */
