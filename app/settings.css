@@ -63,7 +63,7 @@
 
 /* ---------- connecting: three stops on a road ---------- */
 .st-steps{display:grid}.st-step{display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding-bottom:24px;position:relative}.st-step:last-child{padding-bottom:0}
-.st-step>i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:color-mix(in oklab,var(--go) 24%,var(--card));color:var(--go);position:relative;z-index:1}
+.st-step>i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:color-mix(in oklab,var(--go) 24%,var(--card));color:var(--ink);position:relative;z-index:1}
 .st-step:not(:last-child)::before{content:"";position:absolute;left:17px;top:44px;bottom:2px;width:4px;background:radial-gradient(circle,var(--go) 1.9px,#0000 2.2px) center top/4px 11px repeat-y;opacity:.75}
 .st-step h3{font-size:1.06rem;font-weight:680;letter-spacing:-.015em;padding:7px 0 4px}.st-step .say{margin:0}.st-step .btn{width:fit-content;margin-top:11px;text-decoration:none}.st-step .btn .ic{width:18px;height:18px;transform:rotate(45deg)}.st-step .err{margin:10px 0}
 .st-two1{display:grid;gap:10px;margin:8px 0 12px}
@@ -98,7 +98,7 @@
 .st-front{fill:var(--tree)}.st-close{fill:light-dark(#47625f,#0c161a)}
 .st-b0{stop-color:var(--bg);stop-opacity:0}.st-b1{stop-color:var(--bg)}.st-melt{fill:url(#st-g-melt)}
 /* one unit of the drawing in real pixels, the same sum as 'xMidYMax slice' */
-.st-word{--u:max(100cqw/1600,100cqh/1000);position:absolute;left:calc(50% + var(--x)*var(--u));bottom:calc(var(--y)*var(--u));transform:translate(-50%,100%);font-size:max(.78rem,12px);font-weight:650;color:light-dark(#14281f,#f3f8f5)}
+.st-word{--u:max(100cqw/1600,100cqh/1000);position:absolute;left:calc(50% + var(--x)*var(--u));bottom:calc(var(--y)*var(--u));transform:translate(-50%,100%);font-size:max(.78rem,12px);font-weight:650;color:light-dark(#14281f,#f3f8f5);text-shadow:0 0 10px var(--bg),0 0 4px var(--bg)}
 @media(min-width:980px){
   .st-sky{padding:34px 48px 0;min-height:420px}.st-sky h1{font-size:3.3rem;margin-top:26px}
   .st-doors{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 48px 26px}.st-doors>.row{padding:15px 16px;min-height:80px}.st-quiet,.st-doors>.st-calm,.st-doors>.st-live{grid-column:1/-1}
@@ -107,4 +107,4 @@
 @keyframes st-rise{from{opacity:0;transform:translateY(26px)}}
 .st-enter .st-far{animation:st-rise .55s var(--ease) backwards}.st-enter .st-near{animation:st-rise .55s .05s var(--ease) backwards}.st-enter .st-front,.st-enter .st-close{animation:st-rise .6s .1s var(--ease) backwards}.st-enter .st-word,.st-enter .st-car,.st-enter .st-glow1,.st-enter .st-glow2,.st-enter .st-trail{animation:fade .5s .3s backwards}
 .st-enter h1{animation:rise .55s var(--ease) backwards}.st-enter .st-doors>*{animation:rise .5s .12s var(--ease) backwards}.st-enter .st-doors>:nth-child(2){animation-delay:.17s}.st-enter .st-doors>:nth-child(n+3){animation-delay:.22s}
-/* version 20261228d */
+/* version 20261229a */

@@ -92,7 +92,7 @@ function why(l) {
   if (l.kind === 'rest') return l.got ? 'What is left over' : 'Nothing left over';
   if (!l.got) return l.want > 0 ? 'Nothing this time' : 'Nothing planned';
   if (l.short) return ['of ', U.amt(l.want), ' planned'];
-  return l.kind === 'topup' ? ['Back up to ', U.amt(l.amt)] : null;
+  return l.kind === 'topup' ? ['Filled to ', U.amt(l.amt), ' again'] : null;
 }
 const poor = l => l.short || (!l.got && l.want > 0 && !l.full);
 
@@ -185,7 +185,7 @@ function dial(o) {
   const run = h('div.pl-run', {'data-still': true, tabindex: -1}, h('i'), h('div.pl-ticks', {style: 'width:' + n * TICK + 'px'}, marks), h('i'));
   const el = h('div.pl-dial', {role: 'slider', tabindex: 0, 'aria-label': o.say, 'aria-valuemin': 0, 'aria-valuemax': n * o.step, onkeydown: key}, run, h('b'));
   let v = o.value, held = false, rest = 0;
-  const show = () => { el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', U.cash(v)); }, place = () => { run.scrollLeft = v / o.step * TICK; };
+  const show = () => { el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', U.hide(U.cash(v))); }, place = () => { run.scrollLeft = v / o.step * TICK; };
   /* His usual amount is rarely a round one, so the ruler holds on to it when he comes close. */
   const near = x => { const q = clamp(Math.round(x), 0, n) * o.step; return Math.abs(q - o.usual) < o.step * .75 ? o.usual : q; };
   const to = x => { if (x === v) return; v = x; show(); o.input(v); };
@@ -274,7 +274,7 @@ function peak(o) {
     if (part !== drawn) sketch(body, shaded(parts.flatMap(([kind, lit, P]) => { const [lo, hi] = slice(P, p => p[2] - part); return [['rise', lit, lo], [kind, lit, hi]]; }))); drawn = part;
     const level = part > 0 && part < 1 ? parts.filter(q => q[3]).map(q => slice(q[2], p => p[2] - part)[2]).filter(q => q.length === 2).map(q => soft(q)).join('') : '', here = at(part), done = part > 0 ? soft(trail.filter(p => p[2] < part).concat([here])) : '', left = part < 1 ? soft([here].concat(trail.filter(p => p[2] > part))) : '';
     sketch(way, [['pl-level', level], ['pl-ahead', left], ['pl-walked0', done], ['pl-walked', done]]);
-    const stops = n > 1 && n <= 36 ? [...Array(n - 1)].map((_, i) => at(part + (1 - part) * (i + 1) / n)) : [], dot = (cls, p, r) => s('circle.' + cls, {cx: F(p[0]), cy: F(p[1]), r: F(r * Math.sqrt(u))});
+    const stops = n > 1 && n <= 14 ? [...Array(n - 1)].map((_, i) => at(part + (1 - part) * (i + 1) / n)) : [], dot = (cls, p, r) => s('circle.' + cls, {cx: F(p[0]), cy: F(p[1]), r: F(r * Math.sqrt(u))});
     dots.replaceChildren(...stops.map(p => dot('pl-stop', p, 1.55)), ...(part < 1 ? [dot('pl-here', here, 3.6)] : []));
   }
   return {el, set};
@@ -451,7 +451,7 @@ U.goal = function (id) {
     const hill = g.goal ? peak({seed: seedOf(id), wide: true}) : null, when = h('p.pl-arrive', {'aria-live': 'polite'}), text = h('p.say'), big = h('span.big'), use = U.btn('main', 'Use this from next payday', keep), edit = () => goalEdit(id);
     function look(v) {
       trying = v === now ? null : v; const T = trying == null ? D : tried(D, id, v), q = M.goals(T, t).find(z => z.a.id === id), k = M.split(T, all).find(z => z.ac === id), diff = g.n - q.n, both = q.net > 0 && g.net > 0;
-      big.textContent = U.cash(v); use.hidden = trying == null; when.textContent = arrival(T, t, q); hill.set(q.part, togo(q));
+      big.textContent = trying == null ? U.hide(U.cash(v)) : U.cash(v); use.hidden = trying == null; when.textContent = arrival(T, t, q); hill.set(q.part, togo(q));
       text.replaceChildren(...(trying == null ? ['What if it got more each payday, or less?'] : [!both ? '' : diff ? 'That is ' + U.n(Math.abs(diff), 'payday') + (diff > 0 ? ' sooner. ' : ' later. ') : 'The same payday as now. ', ...(k.short ? ['Your pay does not stretch that far, it would get ', U.amt(k.got), '. '] : []), ...effects(D, id, v)]));
     }
     function keep() { const v = trying, r = S.set(x => putLine(x, id, v, g.goal ? {until: g.goal} : {})); trying = null; said(g.a.name + ' gets ' + U.cash(v) + ' each payday', r); U.redraw(); }
@@ -482,7 +482,7 @@ function goalEdit(id) {
    {home: the account pay lands in, day: the payday this one stands for, last, early, again, landed: the entry} */
 function landing(D, t) {
   const L = lines(D), home = L.length ? L[0].ac : (D.settings.accounts[0] || {}).id, pd = M.payday(D, t), all = M.list(D), least = (+pay(D).amt || 0) * .5;
-  const last = all.reduce((n, x) => x.x && x.ac === home && /^Transfer to /.test(x.w || '') ? Math.max(n, x.t || 0) : n, 0), fresh = all.find(x => x.f === 'in' && !x.x && x.ac === home && x.d <= t && M.gap(x.d, t) <= 10 && x.a >= least && (x.t || 0) > last) || null;
+  const last = all.reduce((n, x) => x.x && x.ac === home && /^Transfer to /.test(x.w || '') ? Math.max(n, x.t || 0) : n, 0), fresh = all.find(x => x.f === 'in' && !x.x && x.ac === home && x.d <= t && M.gap(x.d, t) <= 10 && (x.a >= least || M.isPay(x)) && (x.t || 0) > last) || null;
   if (!pd) return {home, day: null, landed: fresh};
   const shared = !pd.open && (D.settings.paySeen || '') >= pd.last, early = shared && pd.days <= 5, again = shared && !early;
   return {home, last: pd.last, early, again, day: again ? null : early ? pd.next : pd.last, landed: (pd.open && pd.landed) || fresh};
@@ -490,10 +490,10 @@ function landing(D, t) {
 /* Saves the whole payday as one change with one Undo: the pay, a move for every account, and the list of transfers he still has to make himself. */
 function shareOut(D, t, on, amt) {
   const now = Date.now(), L = M.split(D, amt), gave = M.saved(D, amt), was = M.goals(D, t), old = S.ui.moves || null;
-  const list = L.length > 1 ? M.fill(D, amt, t, now, on.landed) : on.landed ? [] : [{a: amt, w: 'Pay', c: 'income', f: 'in', x: false, ac: on.home, d: t, t: now}]; if (on.landed && on.landed.a !== amt) list.unshift(Object.assign({}, on.landed, {a: amt}));
+  const list = L.length > 1 ? M.fill(D, amt, t, now, on.landed) : on.landed ? [] : [{a: amt, w: 'Pay', c: 'income', f: 'in', x: false, ac: on.home, d: t, t: now}]; if (on.landed && on.landed.a !== amt) list.unshift(Object.assign({}, on.landed, {id: on.landed.id, a: amt}));
   /* A second pay in the same period: transfers that are still open from the first one stay on the list. */
   const open = old && !on.day ? old.list.filter(x => !x.done).map(x => Object.assign({}, x)) : [], moves = L.filter(l => l.ac !== on.home && l.got > 0).map(l => ({ac: l.ac, name: M.an(D, l.ac) || l.name, a: l.got, done: false}));
-  const r = S.put(list, on.day && on.day > (D.settings.paySeen || '') ? x => { x.paySeen = on.day; } : null); if (moves.length) S.setUI({moves: {day: t, from: on.home, list: moves.concat(open)}});
+  const r = S.put(list, on.day && on.day > (D.settings.paySeen || '') ? x => { x.paySeen = on.day; if (on.early) x.payOn = Object.assign({}, x.payOn, {[on.day]: t}); } : null); if (moves.length) S.setUI({moves: {day: t, from: on.home, list: moves.concat(open)}});
   return {was, n: moves.length ? moves.length + open.length : 0, undo: () => { r.undo(); if (moves.length) S.setUI({moves: old}); U.refresh(); },
     words: gave.extra >= 1 ? ['You left ', U.amt(gave.extra), ' unspent, so ', U.amt(gave.now), ' goes to savings instead of ', U.amt(M.r2(gave.now - gave.extra)), '.'] : gave.now > 0 ? [U.amt(gave.now), ' of it goes to savings.'] : ['Every account got its part, in your order.']};
 }
@@ -520,13 +520,13 @@ U.payday = function () {
     const due = on.landed ? [U.amt(on.landed.a), ' came in ' + (on.landed.d === t ? 'today' : 'on ' + U.long(on.landed.d))] : on.again ? ['Your last pay was shared out on ' + U.long(on.last) + '. This is one more.'] : !on.day ? ['Today'] : [(on.early ? 'A little early, it is due on ' : on.day < t ? 'It was due on ' : '') + dayName(on.day)];
     top.append(h('p.pl-in', due), h('label.pl-cash.big', sign, box), about); foot.append(yes, U.btn('', on.landed || on.again ? 'Close' : 'Not yet', U.close));
     function look(soft) {
-      const v = amt || 0, diff = M.r2(v - usual), none = many && v ? missing(D, v) : []; box.style.setProperty('--n', Math.max(4, box.value.length)); if (r) r.set(v, soft);
+      const v = amt || 0, diff = M.r2(v - usual), none = many && v ? missing(D, v) : []; box.style.setProperty('--n', Math.max(4, box.value.length)); if (r) { r.set(v || usual, soft); r.el.classList.toggle('pl-dry0', !v); }
       about.replaceChildren(...(!v ? ['Type what came in.'] : !usual || on.again ? [] : diff ? [U.amt(Math.abs(diff)), (diff > 0 ? ' more' : ' less') + ' than usual. '] : ['Your usual pay. ']), ...(none.length ? [h('span.warn', {text: 'Too small for ' + listed(none) + '.'})] : []));
       yes.disabled = !v; ask.replaceChildren(...(v ? [many ? (on.again || on.landed ? 'Share out ' : 'Yes, share out ') : 'Yes, write down ', U.amt(v)] : ['Share it out']));
     }
     /* Everything is saved the moment he says yes. The picture only shows what already happened. */
     function go() {
-      if (!amt) return; saved = shareOut(D, t, on, amt); if (!many) { const {undo} = saved; saved = null; U.close(); U.toast(U.cash(amt) + ' came in', {undo}); return; }
+      if (!amt) return; if (on.day && (U.D().settings.paySeen || '') >= on.day) { U.close(); return U.toast('This pay is already shared out.'); } saved = shareOut(D, t, on, amt); if (!many) { const {undo} = saved; saved = null; U.close(); U.toast(U.cash(amt) + ' came in', {undo}); return; }
       const from = sign.getBoundingClientRect(), num = h('span.big', {'aria-hidden': 'true'}), want = r.L.map(l => l.got), sb = top.parentNode.parentNode; U.setBig(num, amt); head().replaceChildren('Sharing out ', U.amt(amt)); head().focus({preventScroll: true});
       top.style.minHeight = top.offsetHeight + 'px'; top.replaceChildren(h('p.pl-in', {text: 'Still to share out'}), num); foot.replaceChildren(); const to = num.getBoundingClientRect(), more = sb.scrollHeight - sb.clientHeight;
       if (!U.calm()) num.animate([{transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px)'}, {transform: 'none'}], {duration: 460, easing: 'cubic-bezier(.22,.8,.24,1)'});
@@ -565,4 +565,4 @@ U.screens.plan = {
   leave() { trial = before = null; }
 };
 })(window);
-/* version 20261228d */
+/* version 20261229a */

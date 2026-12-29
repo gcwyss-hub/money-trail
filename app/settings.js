@@ -70,7 +70,7 @@ function bankSays(a, st, after) {
       gone > 0 ? toggle('spend' + a.id, {a: 'Count it as spending', b: 'Adds \u201cNot written down\u201d to today'}, spend(), e => { st.spend = !spend(); e.currentTarget.setAttribute('aria-checked', String(st.spend)); }) : null].filter(Boolean)));
   };
   show();
-  return h('div.st-says', h('div.st-ask', money({k: 'says' + a.id, value: st.text, hint: U.cash(now, 2).replace('$', ''), label: 'What the bank says for ' + a.name, minus: !owed, input: (v, text) => { st.text = text; show(); }, enter: save}), ok), word);
+  return h('div.st-says', h('div.st-ask', money({k: 'says' + a.id, value: st.text, hint: S.ui.hush ? '' : U.cash(now, 2).replace('$', ''), label: 'What the bank says for ' + a.name, minus: !owed, input: (v, text) => { st.text = text; show(); }, enter: save}), ok), word);
 }
 
 /* ---------- the balance check ---------- */
@@ -100,10 +100,10 @@ const a1 = a => a.name + ' is right';
 /* ---------- one account ---------- */
 /* What the account held over the last weeks, drawn as ground: flat where nothing happened, a step where money moved. */
 function ground(a) {
-  const t = U.today(), L = M.series(S.D, [a.id], M.addD(t, -34), t).map(q => Object.assign(q, {v: isCard(a) ? -q.v : q.v})), top = Math.max(...L.map(q => q.v)), low = Math.min(...L.map(q => q.v)); if (top === low) return null;
+  const t = U.today(), L = M.series(S.D, [a.id], M.addD(t, -34), t).map(q => Object.assign(q, {v: isCard(a) ? -q.v : q.v})), hiV = Math.max(...L.map(q => q.v)), loV = Math.min(...L.map(q => q.v)), top = Math.max(0, hiV), low = Math.min(0, loV); if (hiV === loV) return null;
   const y = v => 58 - 48 * (v - Math.min(0, low)) / (top - Math.min(0, low)), w = 340 / (L.length - 1); let d = `M0 ${y(L[0].v)}`; L.slice(1).forEach((q, i) => { d += `H${((i + 1) * w - 3).toFixed(1)}L${((i + 1) * w).toFixed(1)} ${y(q.v).toFixed(1)}`; });
-  const hi = L.find(q => q.v === top), lo = L.find(q => q.v === low), end = L[L.length - 1];
-  return h('div.st-ground', s('svg', {viewBox: '0 0 340 64', preserveAspectRatio: 'none', role: 'img', 'aria-label': `The last five weeks: highest ${U.cash(hi.v)} on ${U.date(hi.d)}, lowest ${U.cash(lo.v)} on ${U.date(lo.d)}, now ${U.cash(end.v)}.`}, s('path.st-land', {d: d + 'V64H0Z'}), s('path.st-edge', {d})), h('div', {'aria-hidden': 'true'}, h('span', {text: U.date(L[0].d)}), h('span', {text: 'Today'})));
+  const hi = L.find(q => q.v === hiV), lo = L.find(q => q.v === loV), z = y(0).toFixed(1), end = L[L.length - 1];
+  return h('div.st-ground', s('svg', {viewBox: '0 0 340 64', preserveAspectRatio: 'none', role: 'img', 'aria-label': `The last five weeks: highest ${U.cash(hi.v)} on ${U.date(hi.d)}, lowest ${U.cash(lo.v)} on ${U.date(lo.d)}, now ${U.cash(end.v)}.`}, s('path.st-land', {d: d + (loV < 0 ? 'V' + z : 'V64') + 'H0Z'}), loV < 0 ? s('path', {d: 'M0 ' + z + 'H340', style: 'fill:none;stroke:var(--mut);stroke-dasharray:3 4;vector-effect:non-scaling-stroke'}) : null, s('path.st-edge', {d})), h('div', {'aria-hidden': 'true'}, h('span', {text: U.date(L[0].d)}), h('span', {text: 'Today'})));
 }
 /* In an account's own list its name would repeat on every line. A move shows the other side, and a plus when it came in here. */
 function own(x, id) {
@@ -361,7 +361,7 @@ U.settings = function () {
         link('up', {icon: 'paste', hue: 'h1', a: 'Catch up', b: 'Put in many entries at once', v: f.entry ? U.day(f.entry) : null}, () => U.catchUp()),
         link('check', {icon: 'check', hue: 'h0', a: 'Balance check', b: 'Compare with your bank', v: oldest ? U.day(oldest) : null}, () => U.check()),
         link('save', {icon: 'share', hue: 'h3', a: 'Save a backup', b: S.ui.backup ? 'Last one ' + U.day(S.ui.backup).replace(/^[TY]/, l => l.toLowerCase()) : 'One file with everything'}, backUp),
-        link('load', {icon: 'file', hue: 'h2', a: 'Load a data file', b: 'A backup you saved before'}, loadFile),
+        link('load', {icon: 'file', hue: 'h2', a: 'Load a backup', b: 'A file you saved before'}, loadFile),
         copies.length ? link('copies', {icon: 'undo', hue: 'h4', a: 'Earlier copies', b: 'From the last days you opened the app', v: String(copies.length)}, earlier) : null,
         S.broken ? link('broken', {icon: 'warn', hue: 'st-warn', a: 'Text that could not be read', b: `Found on this ${HERE} at the start. Keep it as a file`}, () => saveFile(S.broken, 'money-trail-damaged.txt')) : null),
       h('section.st-group.st-about', h('h3', {text: 'What is kept where'}), h('div.st-rows',
@@ -374,7 +374,7 @@ U.settings = function () {
 
 /* ---------- files and earlier copies ---------- */
 /* Puts another file in the place of the present data. The store makes that hold on every device, and hands back the way to undo it. */
-const swap = o => S.replace(o);
+const swap = o => { const r = S.replace(o), m = S.ui.moves; if (!m || Object.values(S.D.items).some(x => x.x && x.d === m.day)) return r; S.setUI({moves: null}); return {undo: () => { r.undo(); S.setUI({moves: m}); }}; };
 const facts = D => ({n: Object.keys(D.items).length, last: Object.values(D.items).reduce((m, x) => x.d > m ? x.d : m, ''), ac: D.settings.accounts.length});
 function preview(o, title, name) {
   U.open(() => {
@@ -439,7 +439,7 @@ U.screens.welcome = {render(main, o) {
     h('header.st-sky', landscape(), h('div.st-brand', h('img', {src: 'icon-192.png', alt: '', width: 36, height: 36}), 'Money Trail'), h('h1', {text: broken ? 'Your data could not be opened' : 'Your money, one road from payday to payday'})),
     h('div.st-doors', waiting, broken ? damaged(way) : [
       way('cloud', 'h3', 'Connect my private copy', 'I already use Money Trail', () => U.connect(), 'st-lead'),
-      way('file', 'h2', 'Load a data file', 'A backup you saved before', loadFile),
+      way('file', 'h2', 'Load a backup', 'A file you saved before', loadFile),
       way('spark', 'h4', 'Start fresh', 'One account, two questions', startFresh)],
       h('p.st-quiet', {text: `Everything stays on this ${HERE} and, if you want, in your own private copy.`}))));
 }};
@@ -448,7 +448,7 @@ function damaged(way) {
   const copies = copyRows(), fresh = way('spark', 'h4', 'Start fresh', 'This writes over the damaged text', e => { const b = e.currentTarget.querySelector('b'); U.sure(b, 'Tap again to start fresh', startFresh); });
   return [h('p.st-calm', {text: `The text on this ${HERE} is damaged, so the app left it alone. Nothing has been deleted. Keep it as a file first, then open one of these.`}),
     way('down', 'h3', 'Keep the damaged text', 'Saves it as a file, exactly as it is', () => saveFile(S.broken, 'money-trail-damaged.txt'), 'st-lead'),
-    copies.length ? h('div.st-copies', copies) : null, way('cloud', 'h3', S.conn() ? 'Connect again' : 'Connect my private copy', 'Brings everything back from GitHub', () => U.connect()), way('file', 'h2', 'Load a data file', 'A backup you saved before', loadFile), fresh];
+    copies.length ? h('div.st-copies', copies) : null, way('cloud', 'h3', S.conn() ? 'Connect again' : 'Connect my private copy', 'Brings everything back from GitHub', () => U.connect()), way('file', 'h2', 'Load a backup', 'A file you saved before', loadFile), fresh];
 }
 
 /* ---------- the landscape on the first page ---------- */
@@ -512,4 +512,4 @@ function landscape() {
     s('radialGradient', {id: 'st-g-halo'}, s('stop.st-h1', {offset: .1}), s('stop.st-h0', {offset: 1})), s('linearGradient', {id: 'st-g-beam', x1: 0, x2: 1}, s('stop.st-l1', {offset: 0}), s('stop.st-l0', {offset: 1})), s('radialGradient', {id: 'st-g-warm'}, s('stop.st-w1', {offset: 0}), s('stop.st-w0', {offset: 1}))), out), word(FROM, 'Payday'), word(NOW + 12, 'Today'), word(TO, 'Payday'));
 }
 })(window);
-/* version 20261228d */
+/* version 20261229a */

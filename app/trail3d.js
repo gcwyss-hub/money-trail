@@ -316,4 +316,4 @@ const onLost=e=>{e.preventDefault();lost=true;if(raf)cancelAnimationFrame(raf);r
 cv.addEventListener('webglcontextlost',onLost);cv.addEventListener('webglcontextrestored',onBack);
 programs();measure();layout();sun();palette(hour,dark,PB);PA.set(PB);PC.set(PB);gpu();uploadFar();return api;}
 window.MTTrail={create};})();
-/* version 20261228d */
+/* version 20261229a */

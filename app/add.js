@@ -77,7 +77,7 @@ function meaning(q, x, old) {
     return k.spare < 0 ? {warn: [cash(-k.spare), ' short for bills before ' + until]} : {b: [cash(k.spare), ' to spare after bills']};
   }
   if (pot && pot.carry) { const rule = out && x.a > 0 && M.waitRule(pot.rule); return {b: [rule && x.a > rule.over ? `Your rule: wait ${rule.hours} hours over $${rule.over}` : 'What you leave here stays for later']}; }
-  if (pot && c.real) { const day = q.now / c.left; return {b: c.left === 1 ? ['for today, payday is tomorrow'] : [day > 0 && day < 1 ? 'less than $1' : cash(day, 0), ' a day until ' + until]}; }
+  if (pot && c.real) { const L = M.list(D).filter(z => !old || z.id !== old.id), even = M.daily(x.a ? L.concat([x]) : L, q.id, q.now, c, t), day = even.v; return {b: c.left === 1 ? ['for today, payday is tomorrow'] : [day > 0 && day < 1 ? 'less than $1' : cash(day, 0), even.over ? ' a day from tomorrow' : ' a day until ' + until]}; }
   return out && (M.acct(D, q.id) || {}).type === 'save' ? {b: ['This comes out of your savings']} : {};
 }
 function effect(st) {
@@ -346,7 +346,7 @@ function editor(st, start) {
     const w = waiting(); park.hidden = !w; if (w) park.replaceChildren(U.icon('wait'), 'Wait ' + w.hours + ' hours');
   }
   /* VoiceOver hears the outcome once he pauses, not after every digit. */
-  function speak(x, fx) { clearTimeout(speaking); speaking = setTimeout(() => { const text = (x.a ? U.cash(x.a, 2) + '. ' : '') + flat(fx.a) + ' ' + flat(fx.b); if (!nagging && voice.textContent !== text) voice.textContent = text; }, 800); }
+  function speak(x, fx) { clearTimeout(speaking); speaking = setTimeout(() => { const text = (x.a ? U.cash(x.a, 2) + '. ' : '') + U.hide(flat(fx.a)) + ' ' + U.hide(flat(fx.b)); if (!nagging && voice.textContent !== text) voice.textContent = text; }, 800); }
 
   /* ---- saying no, kindly ---- */
   function shake(px) { play(amount, [0, -px, px, -px * .6, px * .4, 0].map(n => ({transform: `translateX(${n}px)`})), 340, 'ease-in-out'); }
@@ -368,7 +368,7 @@ function editor(st, start) {
   }
   function wait() {
     const rule = waiting(), x = finished(); if (!x || !rule) return; const at = Date.now(), until = U.day(M.ymd(new Date(at + rule.hours * 36e5)));
-    const r = S.set(s => { if (!Array.isArray(s.waits)) s.waits = []; s.waits.push({id: S.newId(), w: x.w, a: x.a, c: x.c, ac: x.ac, at}); }); U.close(); U.toast(x.w + ', ' + U.cash(x.a) + ', waits until ' + until + '.', {undo: r.undo});
+    const r = S.set(s => { if (!Array.isArray(s.waits)) s.waits = []; s.waits.push({id: S.newId(), w: x.w, a: x.a, c: x.c, ac: x.ac, at, hours: rule.hours}); }); U.close(); U.toast(x.w + ', ' + U.cash(x.a) + ', waits until ' + until + '.', {undo: r.undo});
   }
 
   /* ---- a real keyboard works too ---- */
@@ -381,8 +381,8 @@ function editor(st, start) {
   }
   /* The iPhone keyboard covers the tray and the sheet stays where it is. Only if the keyboard is taller than the tray does the rest move up, to sit just above it. */
   function keyboard() {
-    if (wide) return; const v = root.visualViewport, up = innerHeight - v.height - v.offsetTop, under = sheet.getBoundingClientRect().bottom - act.getBoundingClientRect().bottom - lift.offsetHeight;
-    const need = up > 90 ? Math.max(0, Math.round(up + 10 - under)) : 0; sheet.style.bottom = sheet.style.maxHeight = '';
+    if (wide) return; sheet.style.bottom = sheet.style.maxHeight = ''; const v = root.visualViewport, up = innerHeight - v.height - v.offsetTop, under = sheet.offsetHeight - act.offsetTop - act.offsetHeight - lift.offsetHeight;
+    const need = up > 90 ? Math.max(0, Math.round(up + 10 - under)) : 0;
     if (need !== lift.offsetHeight) glide([amount, bars, words, chips, ticket, act], () => { lift.style.height = need + 'px'; }); if (need && typing()) ticket.scrollIntoView({block: 'nearest'});
   }
 
@@ -468,4 +468,4 @@ U.add = p => { if (S.D) { const st = begin(p || {}); U.open(() => editor(st)); }
 U.move = p => { p = p || {}; U.add({x: true, a: p.a, ac: p.from, o: p.to}); };
 U.edit = id => { if (S.D && S.D.items[id]) U.open(() => page(id)); else U.toast('That entry is gone'); };
 })(window);
-/* version 20261228d */
+/* version 20261229a */

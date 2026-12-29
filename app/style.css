@@ -2,7 +2,7 @@
 :root{
   color-scheme:light dark;
   --bg:light-dark(#f3f6f1,#0b1411); --card:light-dark(#ffffff,#121d19); --card2:light-dark(#e9efe9,#1a2923); --press:light-dark(#0f231c0d,#e6fff20f);
-  --line:light-dark(#0f231c1a,#e6fff21a); --ink:light-dark(#0f231c,#eef7f1); --mut:light-dark(#4d6157,#a0b5aa); --faint:light-dark(#66786f,#82978c);
+  --line:light-dark(#0f231c1a,#e6fff21a); --ink:light-dark(#0f231c,#eef7f1); --mut:light-dark(#4d6157,#a0b5aa); --faint:light-dark(#596b62,#82978c);
   --go:light-dark(#c2441a,#ffb673); --on-go:light-dark(#ffffff,#2b1503); --good:light-dark(#19734c,#74d6a4); --bad:light-dark(#b5301f,#ff9a86); --warn:light-dark(#8a5200,#ffc872);
   /* account colours: --c is the paint, --t is the same colour made readable as text */
   --p0:light-dark(#3c9d76,#4bb58a); --p1:light-dark(#dd6a43,#ec8059); --p2:light-dark(#8a73c6,#a48ddf); --p3:light-dark(#3a89be,#57a7d9); --p4:light-dark(#b0862c,#d3ab55); --p5:light-dark(#5f7a8c,#8aa6b8);
@@ -108,4 +108,10 @@ dialog{border:0;padding:0;color:inherit;max-width:none;max-height:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--mut:var(--ink);--faint:var(--ink);--line:light-dark(#0f231c66,#e6fff266)}}
-/* version 20261228d */
+
+.tb{position:relative;bottom:24px;flex:none;height:0;margin:0 16px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;z-index:5}.tb:has(+.sf){bottom:8px}
+@media(max-width:979px){html:has(#sheet[open]){overflow:hidden}}
+body[data-view=home]::before,body[data-view=welcome]::before{content:"";position:fixed;z-index:15;inset:0 0 auto;height:var(--top);background:linear-gradient(light-dark(#143c49b3,#0000) 68%,#143c4900);pointer-events:none}
+.big{font-variant-numeric:proportional-nums}.look .ho-big,.pl-big,.pl-each .big,.pl-ritual .big{font-variant-numeric:tabular-nums}
+.hush input.amt:focus{-webkit-text-security:none}
+/* version 20261229a */

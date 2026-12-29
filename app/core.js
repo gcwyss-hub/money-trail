@@ -13,7 +13,7 @@ const addD = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return ymd
 const gap = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
 const inMonth = (y, m, day) => ymd(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()), 12)); // the 31st becomes the 30th or 28th
 const r2 = n => Math.round((n + Number.EPSILON * Math.sign(n)) * 100) / 100;
-const num = v => { let s = String(v).replace(/[^0-9.,\-]/g, ''); if (/,\d{1,2}$/.test(s) && !/\./.test(s)) s = s.replace(/,(\d{1,2})$/, '.$1'); const n = parseFloat(s.replace(/,/g, '')); return isFinite(n) ? r2(n) : null; };
+const num = v => { let s = String(v).replace(/[^0-9.,\-]/g, ''); if (/,\d{1,2}$/.test(s) && !/\./.test(s) || /^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(/,(\d{1,2})$/, '.$1'); const n = parseFloat(s.replace(/,/g, '')); return isFinite(n) ? r2(n) : null; };
 Object.assign(M, {ymd, dt, today, addD, gap, r2, num, inMonth});
 
 const CATS = M.CATS = {groceries:'Groceries', transport:'Transport', personal:'Personal care', health:'Health', eating:'Eating out', dinners:'Dinners', fun:'Going out', clothes:'Clothes', shopping:'Shopping', bills:'Bills', housing:'Rent', cash:'e-Transfer or cash', fees:'Fees', other:'Other'};
@@ -71,21 +71,27 @@ M.series = function (D, ids, from, to) {
 const step = (n, every, day, dir) => { if (every === '2w' || every === 'week') return addD(n, dir * (every === 'week' ? 7 : 14)); const d = dt(n); return inMonth(d.getFullYear(), d.getMonth() + dir, day); };
 M.nextPay = function (D, t) {
   const p = D.settings.pay || {}; let n = p.next; if (!n || !/^\d{4}-\d\d-\d\d$/.test(n)) return null;
-  const day = +n.slice(8); let g = 0; while (n <= t && g++ < 600) n = step(n, p.every, day, 1);
+  const day = +n.slice(8); let g = 0; const on = D.settings.payOn || {}; while ((n <= t || on[n] <= t) && g++ < 600) n = step(n, p.every, day, 1);
   return n;
 };
 /* One lap: from the last payday (or the day the accounts were set up) to the next one. Without a payday it is the calendar month. */
 M.cycle = function (D, t) {
-  const p = D.settings.pay || {}; let end = M.nextPay(D, t), start, real = !!end;
-  if (end) { const day = +p.next.slice(8); let g = 0; start = step(end, p.every, day, -1); while (start > t && g++ < 600) start = step(start, p.every, day, -1); } else { const d = dt(t); start = inMonth(d.getFullYear(), d.getMonth(), 1); end = inMonth(d.getFullYear(), d.getMonth() + 1, 1); }
+  const p = D.settings.pay || {}; let end = M.nextPay(D, t), start, real = !!end, on = D.settings.payOn || {}, nom;
+  if (end) { const day = +p.next.slice(8); let g = 0; start = step(end, p.every, day, -1); while (start > t && !(on[start] <= t) && g++ < 600) start = step(start, p.every, day, -1); nom = start; start = on[nom] || nom; } else { const d = dt(t); start = inMonth(d.getFullYear(), d.getMonth(), 1); end = inMonth(d.getFullYear(), d.getMonth() + 1, 1); }
   const pay = start, f = D.settings.pots && D.settings.pots.from; if (f && f > start && f <= t) start = f;
-  return {start, end, pay, real, days: Math.max(1, gap(start, end)), day: Math.max(0, gap(start, t)), left: Math.max(1, gap(t, end))};
+  return {start, end, pay, nom: nom || pay, real, days: Math.max(1, gap(start, end)), day: Math.max(0, gap(start, t)), left: Math.max(1, gap(t, end))};
 };
 
+/* A fair part of an account for each day that is left. What went out today still counts in today's part, the same way the big number on Home does it. */
+M.daily = function (L, ac, left, c, t) {
+  const gone = L.reduce((n, x) => n + (x.d === t && x.ac === ac && M.spent(x) ? x.a : 0), 0), share = (left + gone) / c.left, over = c.left > 1 && gone > share + .004;
+  return {v: Math.max(0, over ? left / (c.left - 1) : share), over};
+};
+M.isPay = x => /^(my )?pay(che(ck|que)|roll)?$/i.test((x.w || '').trim());
 /* Payday as an event: open from the day pay is due until he says it landed (or ten days pass). */
 M.payday = function (D, t) {
   const p = D.settings.pay || {}, c = M.cycle(D, t); if (!c.real) return null; const from = (D.settings.pots || {}).from || '', seen = D.settings.paySeen || '';
-  const near = p.amt > 0 ? M.list(D).find(x => x.f === 'in' && !x.x && x.d >= addD(c.pay, -4) && x.d <= t && x.a >= p.amt * .5) || null : null;
+  const near = p.amt > 0 ? M.list(D).find(x => x.f === 'in' && !x.x && x.ac === (((D.settings.pots || {}).split || [])[0] || {}).ac && x.d >= addD(c.pay, -4) && x.d <= t && (x.a >= p.amt * .5 || M.isPay(x))) || null : null;
   return {last: c.pay, next: c.end, days: gap(t, c.end), amt: +p.amt || 0, landed: near, open: seen < c.pay && from <= c.pay && gap(c.pay, t) <= 10 && ((D.settings.pots || {}).split || []).length > 1};
 };
 /* The entries that fill every account on payday: pay lands in the first account, then one move for each line of the split. */
@@ -134,19 +140,23 @@ M.trail = function (D, t) {
 
 /* ---------- bills ---------- */
 /* Bills still to come between two days. A bill counts as paid when an entry from the same account, for about the same amount, sits within 4 days of it. */
+/* An entry made with Paid knows its bill and the day it stands for, whatever becomes of its date, amount or account. */
+M.paidBy = (l, b, d) => l.find(x => x.bill === b.id && Math.abs(gap(x.due || x.d, d)) <= 14);
 M.due = function (D, from, to) {
   const used = {}, out = [], all = M.list(D).filter(spent), skip = D.settings.billDone || {}, want = [];
   D.settings.bills.forEach(b => { if (!(b.day >= 1)) return; const d = dt(from), y = d.getFullYear(), m = d.getMonth(); for (let i = -1; i < 26; i++) { const s = inMonth(y, m + i, b.day); if (s > to) break; if (s < from || (b.from && s < b.from)) continue; want.push({b, d: s}); } });
+  all.forEach(x => { if (x.bill) used[x.id] = 1; });
   want.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).forEach(w => {
+    if (M.paidBy(all, w.b, w.d)) return;
     if (skip[w.b.id] && skip[w.b.id] >= w.d) return;
-    const hit = all.filter(x => !used[x.id] && x.ac === w.b.ac && Math.abs(x.a - w.b.amt) <= Math.max(.02, w.b.amt * .02) && Math.abs(gap(x.d, w.d)) <= 4).sort((a, b) => Math.abs(gap(a.d, w.d)) - Math.abs(gap(b.d, w.d)))[0];
+    const hit = all.filter(x => !used[x.id] && (x.ac === w.b.ac || x.w === w.b.name) && Math.abs(x.a - w.b.amt) <= Math.max(.02, w.b.amt * .02) && Math.abs(gap(x.d, w.d)) <= 4).sort((a, b) => Math.abs(gap(a.d, w.d)) - Math.abs(gap(b.d, w.d)))[0];
     if (hit) { used[hit.id] = 1; return; } out.push(w);
   });
   return out;
 };
 /* Bills whose day has passed since the balance was last typed, with nothing recorded for them. They make the balance look too high. */
 M.missed = function (D, t) { const y = addD(t, -1), w = M.due(D, addD(t, -40), y); return w.filter(x => { const a = M.acct(D, x.b.ac); return a && a.balAt && x.d > a.balAt; }); };
-M.billEntry = (D, w, now) => ({a: w.b.amt, w: w.b.name, c: /\brent\b/i.test(w.b.name) && !/advantage|builder|report/i.test(w.b.name) ? 'housing' : 'bills', f: 'out', x: false, ac: w.b.ac, d: w.d, t: now, u: now});
+M.billEntry = (D, w, now) => ({a: w.b.amt, w: w.b.name, c: /\brent\b/i.test(w.b.name) && !/advantage|builder|report/i.test(w.b.name) ? 'housing' : 'bills', f: 'out', x: false, ac: w.b.ac, d: w.d, t: now, u: now, bill: w.b.id, due: w.d});
 /* The bills account day by day until payday, and the lowest it gets. */
 M.look = function (D, t) { const c = M.billCheck(D, t); let v = c.have, low = {v, d: t}; const steps = [{d: t, v}]; if (c.ac) c.list.filter(x => x.b.ac === c.ac.id).forEach(x => { v = r2(v - x.b.amt); steps.push({d: x.d, v, b: x.b}); if (v < low.v) low = {v, d: x.d}; }); return Object.assign(c, {steps, low}); };
 M.billCheck = function (D, t) { const c = M.cycle(D, t), to = addD(c.end, -1), list = M.due(D, t, to), ac = D.settings.accounts[0], need = r2(list.reduce((s, x) => s + (ac && x.b.ac === ac.id ? x.b.amt : 0), 0)), have = ac ? M.bal(D, ac.id) : 0; return {list, need, have, spare: r2(have - need), ac, to}; };
@@ -168,7 +178,7 @@ M.split = function (D, amt, empty) {
   const sp = (D.settings.pots || {}).split || []; let rest = amt;
   return sp.map((s, i) => { const last = i === sp.length - 1, have = empty && s.topup ? 0 : M.bal(D, s.ac); let want = +s.amt || 0, kind = i === 0 ? 'first' : last ? 'rest' : 'builds', full = false;
     if (s.until) { kind = 'until'; full = have >= s.until; want = full ? 0 : Math.min(want, r2(s.until - have)); }
-    else if (s.topup) { kind = 'topup'; want = Math.max(0, r2(want - Math.max(0, have))); full = !want; }
+    else if (s.topup) { kind = 'topup'; want = Math.max(0, r2(want - have)); full = !want; }
     const got = last ? Math.max(0, rest) : Math.max(0, Math.min(rest, want)); rest = r2(rest - got);
     return {name: s.name, ac: s.ac, got: r2(got), want, have, full, kind, amt: +s.amt || 0, until: s.until || null, short: !last && got < want}; });
 };
@@ -207,8 +217,8 @@ M.month = function (D, m, t, everyday) {
 
 /* Pay periods, newest first: payday to the day before the next one. Without a payday they are calendar months. */
 M.laps = function (D, t, n) {
-  const p = D.settings.pay || {}, c = M.cycle(D, t), day = c.real ? +p.next.slice(8) : 1, ev = c.real ? p.every : 'month'; let first = t, s = c.pay, e = c.end; for (const k in D.items) if (D.items[k].d < first) first = D.items[k].d;
-  const out = []; while (out.length < (n || 24) && (e > first || !out.length)) { out.push({start: s, end: e, last: addD(e, -1), days: gap(s, e), now: !out.length, whole: first <= s}); e = s; s = step(s, ev, day, -1); } return out;
+  const p = D.settings.pay || {}, c = M.cycle(D, t), day = c.real ? +p.next.slice(8) : 1, ev = c.real ? p.every : 'month'; let first = t, s = c.pay, e = c.end, q = c.nom; const on = D.settings.payOn || {}; for (const k in D.items) if (D.items[k].d < first) first = D.items[k].d;
+  const out = []; while (out.length < (n || 24) && (e > first || !out.length)) { out.push({start: s, end: e, last: addD(e, -1), days: gap(s, e), now: !out.length, whole: first <= s}); e = s; q = step(q, ev, day, -1); s = on[q] || q; } return out;
 };
 /* Everything between two days, both included. o.everyday leaves out rent and bills; o.ac keeps one account. */
 M.sum = function (D, from, to, o) {
@@ -222,7 +232,7 @@ M.fair = function (D, from) { let first = '9999'; for (const k in D.items) if (D
 /* His history with one place, newest first. */
 M.place = function (D, w) { const k = M.placeKey(w), l = M.list(D).filter(x => !x.x && x.f !== 'in' && M.placeKey(x.w) === k), a = l.slice(0, 9).map(x => x.a).sort((p, q) => p - q); return {k, n: l.length, total: r2(l.reduce((s, x) => s + x.a, 0)), usual: a.length ? a[a.length >> 1] : 0, visits: l}; };
 /* 'Wait 72 hours before buying anything over $100', read from the account's own rule. */
-M.waitRule = rule => { const m = /wait (\d+) (hour|day)s?\b.*?(?:over|above|more than) \$?(\d+)/i.exec(rule || ''); return m ? {hours: +m[1] * (/^d/i.test(m[2]) ? 24 : 1), over: +m[3]} : null; };
+M.waitRule = rule => { const m = /wait (\d+) (hour|day)s?\b.*?(?:over|above|more than) \$?([\d,]+)/i.exec(rule || ''); return m ? {hours: +m[1] * (/^d/i.test(m[2]) ? 24 : 1), over: +m[3].replace(/,/g, '')} : null; };
 
 /* ---------- two copies into one ---------- */
 /* Two devices changed the plan while they were apart: both sets of changes are kept. `b` is the last version they had in common.
@@ -332,13 +342,14 @@ function readAcct(D, s, lead) {              // an account named after "from", "
   for (const [n, id] of tries) { const m = s.match(new RegExp('\\b(?:' + lead + ') (?:my |the )?' + esc(n) + '(?: account)?(?=$|[\\s,.])', 'i')); if (m) return [id, (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim()]; }
   return [null, s];
 }
+const cents = s => String(s || '').replace(/(^|[^\d.,])(\d+),(\d\d)(?![\d.,])/g, '$1$2.$3').replace(/(^|[^\d.])\.(?=\d)/g, '$10.');
 M.parse = function (D, text, t) {
-  let s = String(text || '').replace(/[‘’]/g, "'").replace(/[\u2212\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim(); if (!s) return null;
+  let s = cents(text).replace(/[‘’]/g, "'").replace(/[\u2212\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim(); if (!s) return null;
   let day, f = 'out', x = false, ac = null, o = null; const held = [];
   const hold = re => { s = s.replace(re, m => { held.push(m); return '\u0001' + String.fromCharCode(65 + held.length - 1) + '\u0001'; }); }; hold(/\b7[- \/]?(eleven|11)\b/i); hold(/\b5 guys\b/i); hold(/\bcar2go\b|\b407 etr\b|\bfit4less\b|\bbet365\b/i);
   [day, s] = readDay(s, t);
   if (/^\+/.test(s)) { f = 'in'; s = s.slice(1).trim(); }
-  const N = [...s.matchAll(/(-?)(\$ ?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d\p{L}])( ?(?:\$|bucks|dollars|cad)\b)?/giu)].filter(m => !/[\p{L}\d]/u.test(s[m.index - 1] || ''));
+  const N = [...s.matchAll(/(-?)(\$ ?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\d\p{L}])( ?(?:\$|bucks|dollars|cad)\b)?/giu)].filter(m => !/[\p{L}\d]/u.test(s[m.index - 1] || ''));
   if (!N.length) return {ok: false, a: null, w: M.titleCase(s.replace(/\u0001(.)\u0001/g, (_, c) => held[c.charCodeAt(0) - 65])), d: day || t, dated: !!day};
   const m = N.find(q => q[2] || q[5]) || N.find(q => q[4]) || (N.length > 1 && N[0].index > 0 ? N[N.length - 1] : N[0]), a = num(m[3] + (m[4] || ''));
   s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
@@ -355,7 +366,7 @@ M.parse = function (D, text, t) {
 };
 M.parseMany = function (D, text, t) {
   const out = []; let day = null;
-  String(text || '').split('\n').forEach(raw => {
+  cents(text).split('\n').forEach(raw => {
     let line = raw.trim(), own = null; if (!line) return; const h = line.match(/^([^:]{3,24}):\s*(.*)$/), head = readDay(h ? h[1] : line, t);
     if (head[0] && !head[1].replace(/[\s,.-]/g, '')) { day = head[0]; if (!h || !h[2]) return; line = h[2]; }
     line.split(/;|,(?!\d{3}(?:\D|$))| and (?=\$?\d)/i).map(q => q.trim()).filter(Boolean).forEach(q => { const p = M.parse(D, q, t); if (!p) return; if (p.dated) own = p.d; else p.d = own || day || p.d; p.line = q; out.push(p); });
@@ -423,4 +434,4 @@ M.find = function (D, o) {
 
 root.MT = M; if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
-/* version 20261228d */
+/* version 20261229a */

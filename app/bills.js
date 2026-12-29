@@ -110,14 +110,14 @@ function cover(A) {
    M.due says which ones are open. The entry behind the others is found by the same rule, or by its name when another amount was paid. */
 function between(D, t, from, to) {
   const open = new Set(M.due(D, from, to).map(keyOf)), done = D.settings.billDone || {}, used = new Set(), out = [];
-  const near = M.list(D).filter(x => M.spent(x) && x.d >= M.addD(from, -4) && x.d <= M.addD(to, 4));
+  const near = M.list(D).filter(x => M.spent(x) && (x.bill || x.d >= M.addD(from, -4) && x.d <= M.addD(to, 4)));
   for (let y = yearOf(from), m = monthOf(from); firstOf(y, m) <= to; m++) D.settings.bills.forEach(b => {
     if (!(b.day >= 1)) return; const d = M.inMonth(y, m, b.day); if (d >= from && d <= to && !(b.from && d < b.from)) out.push({b, d});
   });
   out.sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0).forEach(x => {
     const {b, d} = x, a = M.acct(D, b.ac), far = e => Math.abs(M.gap(e.d, d));
     if (open.has(keyOf(x))) { x.k = d >= t ? 'due' : a && a.balAt && d > a.balAt ? 'ask' : 'old'; return; }
-    x.e = near.filter(e => !used.has(e.id) && e.ac === b.ac && far(e) <= 4 && (Math.abs(e.a - b.amt) <= Math.max(.02, b.amt * .02) || e.w === b.name)).sort((p, q) => far(p) - far(q))[0];
+    x.e = M.paidBy(near, b, d) || near.filter(e => !used.has(e.id) && !e.bill && (e.ac === b.ac || e.w === b.name) && far(e) <= 4 && (Math.abs(e.a - b.amt) <= Math.max(.02, b.amt * .02) || e.w === b.name)).sort((p, q) => far(p) - far(q))[0];
     if (x.e) used.add(x.e.id); x.k = x.e ? 'paid' : done[b.id] === d ? 'skip' : 'old';
   });
   return out;
@@ -220,8 +220,9 @@ function runway(A, big, onDay, fresh) {
 const settle = (q, b, d) => { q.billDone = Object.assign({}, q.billDone); if (!(q.billDone[b.id] >= d)) q.billDone[b.id] = d; };
 /* The entry is dated on the bill's own day. An unusual amount (amt) is not recognised as this bill later, so it is ticked off as well; keep makes it the new usual amount. */
 function pay(list, amt, keep) {
-  const now = Date.now(), out = list.map((x, i) => Object.assign(M.billEntry(U.D(), x, now + i), amt == null ? null : {a: amt}));
-  const r = S.put(out, amt == null ? null : q => { const x = list[0], b = q.bills.find(z => z.id === x.b.id); settle(q, x.b, x.d); if (keep && b) b.amt = amt; });
+  const D = U.D(), t = U.today(), now = Date.now(), open = x => M.due(D, M.addD(x.d, -8), M.addD(x.d, 8)).some(w => w.b.id === x.b.id && w.d === x.d); list = list.filter(open); if (!list.length) return {text: 'That is already written down.'};
+  const out = list.map((x, i) => Object.assign(M.billEntry(D, x, now + i), x.d > t ? {d: t} : null, amt == null ? null : {a: amt}));
+  const r = S.put(out, keep ? q => { const b = q.bills.find(z => z.id === list[0].b.id); if (b) b.amt = amt; } : null);
   return {undo: r.undo, text: out.length === 1 ? U.saved(out[0], 'Paid') : out.length + ' bills written down, ' + U.cash(M.r2(out.reduce((n, x) => n + x.a, 0))) + '.'};
 }
 const skip = x => ({undo: S.set(q => settle(q, x.b, x.d)).undo, text: brief(x.b) + ' is skipped for ' + U.date(x.d) + '.'});
@@ -381,7 +382,7 @@ function calendar(A) {
   }
   function fill() {
     const d = cur.on, l = cur.by[d] || []; panel.replaceChildren(h('div.bl-sum', h('h3', {text: full(d)}), l.length > 1 ? U.amt(total(l)) : h('small.mut', {text: cap(U.in(d))})),
-      cur.pays[d] ? U.row({lead: h('span.tile.bl-go', U.icon('flag')), a: 'Payday', b: d < t ? 'Your pay came in around now' : 'Your next pay is planned for this day', v: +D.settings.pay.amt > 0 ? U.amt(+D.settings.pay.amt) : null}) : '', ...l.map(x => line(A, x, 'day')), l.length || cur.pays[d] ? '' : h('p.say', {text: 'Nothing is due.'}));
+      cur.pays[d] ? U.row({lead: h('span.tile.bl-go', U.icon('flag')), a: 'Payday', b: d < t ? 'Your pay was planned for this day' : 'Your next pay is planned for this day', v: +D.settings.pay.amt > 0 ? U.amt(+D.settings.pay.amt) : null}) : '', ...l.map(x => line(A, x, 'day')), l.length || cur.pays[d] ? '' : h('p.say', {text: 'Nothing is due.'}));
   }
   function choose(d) { day = cur.on = d; stage.querySelectorAll('.bl-day').forEach(e => { const on = e.dataset.d === d; e.setAttribute('aria-pressed', on); e.tabIndex = on ? 0 : -1; }); fill(); panel.scrollIntoView({block: 'nearest', behavior: U.calm() ? 'auto' : 'smooth'}); }
   /* The next month comes in from its side. When a finger already pulled it, it only finishes the way. */
@@ -452,7 +453,7 @@ function edit(b, pre, depth) {
       else {
         /* A new amount, day or account must not bring back a question that is already settled, or a bill that is already paid. */
         const moved = v.amt !== b.amt || v.day !== b.day || v.ac !== b.ac, all = moved ? between(D, t, M.addD(t, -40), M.addD(t, 4)).filter(x => x.b.id === b.id) : [], last = all.filter(x => x.k === 'paid' || x.k === 'skip').pop(), asked = all.some(x => x.k === 'ask');
-        r = S.set(q => { const z = q.bills.find(x => x.id === b.id); if (!z) return; Object.keys(v).forEach(k => { if (z[k] !== v[k]) z[k] = v[k]; }); if (last) settle(q, b, last.d); if (moved && !asked) settle(q, b, M.addD(t, -1)); });
+        r = S.set(q => { const z = q.bills.find(x => x.id === b.id); if (!z) return; Object.keys(v).forEach(k => { if (b[k] !== v[k]) z[k] = v[k]; }); if (last) settle(q, b, last.d); if (moved && !asked) settle(q, b, M.addD(t, -1)); });
       }
       leaveAll({undo: r.undo, text: v.name + (b ? ' is changed: ' : ' is added: ') + U.cash(v.amt) + ' on the ' + U.nth(v.day) + '.'});
     }
@@ -464,4 +465,4 @@ function edit(b, pre, depth) {
 U.bills = {card, open, missedCard};
 U.bill = (b, pre) => edit(b, pre);
 })(window);
-/* version 20261228d */
+/* version 20261229a */

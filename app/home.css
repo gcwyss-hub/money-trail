@@ -56,4 +56,9 @@
   .ho-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;padding:16px 0 0;align-items:start}.ho-body>.stack+.stack{margin-top:0}.ho-slot{height:190px;padding:20px 40px 0}
 }
 @media(max-width:350px){.ho-say{padding:8px 16px 0}.ho-top{padding-left:16px}.ho-mini .amt{font-size:1rem}}
-/* version 20261228d */
+/* words on the picture get a soft backing in the dark look */
+.ho-say{position:relative}.ho-say::before{content:"";position:absolute;z-index:-1;inset:-70px 0 -34px;pointer-events:none;background:linear-gradient(90deg,light-dark(#0000,#0b1a2ab3),light-dark(#0000,#0b1a2a8c) 60%,#0000);-webkit-mask:linear-gradient(#0000,#000 40%,#000 80%,#0000);mask:linear-gradient(#0000,#000 40%,#000 80%,#0000)}.ho-big.bad small{opacity:1}
+.ho-hero:has(input:focus-visible) .ho-pic::after{content:"";position:absolute;inset:0;border:3px solid var(--go);border-radius:inherit;pointer-events:none}
+/* sync that needs him: a mark he can see without colour */
+[data-sync=stop] .ho-gear i{display:grid;place-items:center;width:19px;height:19px;right:-3px;top:-3px;background:#ffc872}[data-sync=stop] .ho-gear i::before{content:"!";font:800 12px/1 -apple-system,system-ui,sans-serif;color:#2a1c00}
+/* version 20261229a */

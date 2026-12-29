@@ -17,7 +17,7 @@ const learn = D => { const see = v => { if (v > last && v < 8e15) last = +v; }; 
 
 /* ---------- on this phone ---------- */
 S.ui = Object.assign({}, json(UKEY, {}));                       // looks and habits of this phone only; never synced
-S.setUI = o => { Object.assign(S.ui, o); write(UKEY, JSON.stringify(S.ui)); };
+S.setUI = o => { Object.assign(S.ui, json(UKEY, {}), o); write(UKEY, JSON.stringify(S.ui)); };
 S.text = () => JSON.stringify(S.D);
 S.open = function (text) { let o = null; try { o = M.clean(JSON.parse(text)); } catch (e) {} return o; };
 let mine = null;                                                // the text this window last read or wrote
@@ -38,7 +38,7 @@ function addCopy(why) {
   const all = [c, ...l], big = all.find(x => x.why), days = all.filter(x => !x.why).slice(0, 3), out = all.filter(x => x === big || days.includes(x)); while (out.length && !write(BKEY, JSON.stringify(out))) { erase(BKEY); out.pop(); }
 }
 S.save = function (settingsToo) {
-  if (settingsToo) { const s = S.D.settings, c = S.conn(), b = c ? notes(c) : {}, known = new Set([b.seen, b.sent].flatMap(x => (x && x.settings.via) || [])); S.D.su = tick(); s.via = [...(s.via || []).filter(v => known.has(v)).slice(-23), S.newId().slice(-6)]; } fromDisk(); if (!keep()) tell('trouble', S.conn() ? 'This phone is out of space. The change goes to your GitHub, but keep the app open until it says synced.' : 'This phone is out of space, so that is only saved while the app stays open.');
+  if (settingsToo) { const s = S.D.settings, c = S.conn(), b = c ? notes(c) : {}, known = new Set([b.seen, b.sent].flatMap(x => (x && x.settings.via) || [])); S.D.su = tick(); s.via = [...(s.via || []).filter(v => known.has(v)).slice(-23), S.newId().slice(-6)]; } fromDisk(); if (!keep()) tell('trouble', S.conn() ? 'This device is out of space. The change goes to your private copy, but keep the app open until it says synced.' : 'This device is out of space, so that is only saved while the app stays open.');
   tell('change', 'mine'); S.queue(150);
 };
 
@@ -100,7 +100,7 @@ async function run(c) {
       const idle = tag && tagFor === c.repo && n === 0 && S.D && seen === M.canon(S.D), f = await file(c, idle ? {tag} : null); let far = null; if (f.status === 304) break;
       if (f.status === 200) { far = S.open(f.text); if (!far) throw fault('data'); learn(far); tag = f.tag; tagFor = c.repo; } else if (f.status !== 404) throw fault(because(f.status), String(f.status)); else await guard(c, true);
       if (fromDisk()) tell('change', 'theirs'); const both = M.merge(S.D, far, common(notes(c), far)); if (!both) break; const now = M.canon(both);            // S.D may have changed while waiting, so it is read only here
-      if (!S.D || now !== M.canon(S.D)) { if (S.D && count(S.D) - count(both) > 10) addCopy('before'); S.D = both; learn(both); if (!keep()) tell('trouble', 'This phone is out of space. Everything is safe in your GitHub.'); tell('change', 'theirs'); }
+      if (!S.D || now !== M.canon(S.D)) { if (S.D && count(S.D) - count(both) > 10) addCopy('before'); S.D = both; learn(both); if (!keep()) tell('trouble', 'This device is out of space. Keep the app open until it says synced.'); tell('change', 'theirs'); }
       if (far) { note(c, 'seen', far.su, far.settings); if (now === M.canon(far)) { seen = now; break; } }
       await guard(c); const out = copy(S.D), body = {message: 'Update money data', content: enc(JSON.stringify(out))}; if (f.sha) body.sha = f.sha; note(c, 'sent', out.su, out.settings); const w = await api(c, '/contents/data.json', {method: 'PUT', body: JSON.stringify(body)}); tag = seen = null;
       if (w.ok) { note(c, 'seen', out.su, out.settings); break; } if ((w.status !== 409 && w.status !== 422) || n >= 4) throw fault(because(w.status), String(w.status)); await new Promise(z => setTimeout(z, (200 + 400 * n) * (.6 + Math.random() * .8)));
@@ -121,7 +121,7 @@ S.history = async function () { const c = S.conn(); if (!c) return []; const r =
 S.version = async function (ref) { const c = S.conn(); if (!c || !/^[0-9a-f]{7,64}$/.test(ref)) return null; const f = await file(c, {ref}); return f.status === 200 ? S.open(f.text) : null; };
 
 S.start = function () {
-  if (S.D) addCopy(); if (S.healed) tell('trouble', S.healed === 'none' ? 'What was saved on this phone cannot be read. It is kept aside. Connect your GitHub or open a backup file to get your money back.' : 'The newest save on this phone could not be read, so this is the copy from ' + S.healed + '.'); status(S.conn() ? 'busy' : 'off'); S.sync();
+  if (S.D) addCopy(); if (S.healed) tell('trouble', S.healed === 'none' ? 'What was saved on this device cannot be read. It is kept aside. Connect your private copy or open a backup file to get your money back.' : 'The newest save on this device could not be read, so this is the copy from ' + S.healed + '.'); status(S.conn() ? 'busy' : 'off'); S.sync();
   const shown = () => document.visibilityState === 'visible', look = () => { if (shown() && S.conn()) S.sync(); }, back = () => { if (fromDisk()) tell('change', 'theirs'); addCopy(); look(); };
   setInterval(look, 45000); root.addEventListener('online', look); root.addEventListener('pageshow', e => { if (e.persisted) back(); });
   document.addEventListener('visibilitychange', () => { if (shown()) back(); else if (timer) S.sync(); });               // leaving the app: send what is waiting right away
@@ -130,4 +130,4 @@ S.start = function () {
 };
 root.MTStore = S;
 })(window);
-/* version 20261228d */
+/* version 20261229a */

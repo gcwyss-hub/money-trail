@@ -33,8 +33,8 @@ U.count = (e, to) => {
 /* A small tick you can feel on an iPhone. Only a real tap can give it, through a hidden switch laid over the button; elsewhere nothing changes. */
 U.tick = b => { if (!('switch' in HTMLInputElement.prototype) || !matchMedia('(pointer:coarse)').matches) return b; b.append(h('label.hp', {'aria-hidden': 'true'}, h('input', {type: 'checkbox', switch: true, tabindex: -1, onclick: e => e.stopPropagation()}))); return b; };
 const F = (d, o) => M.dt(d).toLocaleDateString('en-US', o);
-U.date = d => F(d, {month: 'short', day: 'numeric'}); U.long = d => F(d, {month: 'long', day: 'numeric'}); U.week = d => F(d, {weekday: 'long'});
-U.day = d => { const g = M.gap(d, M.today()); return g === 0 ? 'Today' : g === 1 ? 'Yesterday' : g === -1 ? 'Tomorrow' : F(d, d.slice(0, 4) === M.today().slice(0, 4) || Math.abs(g) < 200 ? {weekday: 'short', month: 'short', day: 'numeric'} : {month: 'short', day: 'numeric', year: 'numeric'}); };
+U.date = d => F(d, {month: 'short', day: 'numeric'}).replace(' ', '\u00a0'); U.long = d => F(d, {month: 'long', day: 'numeric'}); U.week = d => F(d, {weekday: 'long'});
+U.day = d => { const g = M.gap(d, M.today()); return g === 0 ? 'Today' : g === 1 ? 'Yesterday' : g === -1 ? 'Tomorrow' : F(d, d.slice(0, 4) === M.today().slice(0, 4) || Math.abs(g) < 200 ? {weekday: 'short', month: 'short', day: 'numeric'} : {month: 'short', day: 'numeric', year: 'numeric'}).replace(/ (\d)/, '\u00a0$1'); };
 U.in = d => { const g = M.gap(M.today(), d); return g === 0 ? 'today' : g === 1 ? 'tomorrow' : g > 1 ? 'in ' + g + ' days' : g === -1 ? 'yesterday' : -g + ' days ago'; };
 U.nth = n => n + (n % 100 > 3 && n % 100 < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 U.n = (n, one, many) => N0.format(n) + ' ' + (n === 1 ? one : many || one + 's');
@@ -48,7 +48,7 @@ U.iconOf = x => x.x ? 'move' : x.f === 'in' ? 'income' : I[x.c] ? x.c : 'other';
 U.what = x => x.x ? M.an(S.D, x.ac) + (x.o ? ' \u2192 ' + M.an(S.D, x.o) : '') : (x.f === 'in' ? 'Came in' : M.CATS[x.c] || 'Other') + (M.an(S.D, x.ac) ? ' \u00b7 ' + M.an(S.D, x.ac) : '');
 U.tile = (icon, hue) => h('span.tile.' + (hue || 'h5'), U.icon(icon));
 /* One entry as a row. o.date adds the day. A tap opens it. */
-U.entry = (x, o) => h('button.row', {type: 'button', onclick: () => U.edit(x.id), 'data-id': x.id}, U.tile(U.iconOf(x), U.hue(x)), h('span.rt', h('b', {text: x.w || M.CATS[x.c] || 'Entry'}), h('small', {text: (o && o.date ? U.day(x.d) + ' \u00b7 ' : '') + U.what(x)})), U.amt(x.a, {plus: x.f === 'in' && !x.x, places: 2, cls: x.x ? 'mut' : x.f === 'in' ? 'good' : ''}));
+U.entry = (x, o) => h('button.row', {type: 'button', onclick: () => U.edit(x.id), 'data-id': x.id}, U.tile(U.iconOf(x), U.hue(x)), h('span.rt', h('b', {text: x.w || M.CATS[x.c] || 'Entry'}), h('small', {text: (o && o.date ? U.day(x.d) + ' \u00b7 ' : '') + (o && o.short && !x.x && x.f !== 'in' && M.an(S.D, x.ac) || U.what(x))})), U.amt(x.a, {plus: x.f === 'in' && !x.x, places: 2, cls: x.x ? 'mut' : x.f === 'in' ? 'good' : ''}));
 U.row = o => h((o.tap ? 'button' : 'div') + '.row' + (o.flat ? '.flat' : '') + (o.hue ? '.' + o.hue : ''), {type: o.tap ? 'button' : null, onclick: o.tap, 'aria-label': o.say}, o.icon ? U.tile(o.icon, o.hue) : o.lead, h('span.rt', h('b', {text: o.a}), o.b ? h('small', o.b) : null, o.more), o.v != null ? (typeof o.v === 'object' ? o.v : h('span.amt' + (o.cls ? '.' + o.cls : ''), {text: o.v})) : null, o.end);
 U.card = (title, right, ...kids) => h('section.card', h('div.ch', h('h2', {text: title}), right != null && (right.nodeType ? right : h('span.amt.mut', {text: right}))), kids);
 U.btn = (cls, text, fn, icon) => { const b = h('button.btn' + (cls ? '.' + cls : ''), {type: 'button', onclick: fn}, icon ? U.icon(icon) : null, text); return /main/.test(cls || '') ? U.tick(b) : b; };
@@ -61,7 +61,7 @@ const main = $('main'), nav = $('nav'), NAMES = {home: ['Home', 'home'], activit
 let lid, lidAt = 120, drawn = '';
 function frame() {
   lid = h('button.lid.glass', {type: 'button', tabindex: -1, 'aria-hidden': 'true', onclick: () => scrollTo({top: 0, behavior: U.calm() ? 'auto' : 'smooth'})}); doc.body.insertBefore(lid, nav); doc.body.insertBefore(h('i', {id: 'cap', 'aria-hidden': 'true'}), nav);
-  nav.append(h('div.brand', h('img', {src: 'icon-192.png', alt: '', width: 34, height: 34}), 'Money Trail'), h('div.tabs.glass', h('i'), ORDER.map(k => h('a', {href: '#' + k, 'data-v': k, onclick: e => { e.preventDefault(); if (U.view === k) scrollTo({top: 0, behavior: U.calm() ? 'auto' : 'smooth'}); else U.go(k); }}, U.icon(NAMES[k][1]), h('span', {text: NAMES[k][0]})))), h('button', {id: 'add', type: 'button', 'aria-label': 'Add what you spent', onclick: () => U.add()}, U.icon('plus')));
+  nav.append(h('div.brand', h('img', {src: 'icon-192.png', alt: '', width: 34, height: 34}), 'Money Trail'), h('div.tabs.glass', h('i'), ORDER.map(k => h('a', {href: '#' + k, 'data-v': k, onclick: e => { e.preventDefault(); if (U.view === k) scrollTo({top: 0, behavior: U.calm() ? 'auto' : 'smooth'}); else U.go(k); }}, U.icon(NAMES[k][1]), h('span', {text: NAMES[k][0]})))), h('button', {id: 'add', type: 'button', 'aria-label': 'Add what you spent', onclick: () => U.add()}, U.icon('plus'))); if (U.wide()) doc.body.insertBefore(nav, main);
   const bar = nav.querySelector('.tabs'); let g = null; const at = e => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(3, (e.clientX - r.left - 5) / (r.width - 10) * 4 - .5)); };      // slide a finger along the bar to change page
   bar.addEventListener('pointerdown', e => { g = U.wide() || e.pointerType === 'mouse' ? null : {x: e.clientX, on: false}; });
   bar.addEventListener('pointermove', e => { if (!g) return; if (!g.on && Math.abs(e.clientX - g.x) > 10) { g.on = true; bar.classList.add('held'); try { bar.setPointerCapture(e.pointerId); } catch (x) {} } if (g.on) bar.style.setProperty('--at', at(e).toFixed(3)); });
@@ -79,7 +79,7 @@ addEventListener('popstate', e => { const v = location.hash.slice(1) || 'home'; 
 function draw(enter) {
   const D = S.D, v = D ? U.view : 'welcome', scr = U.screens[v]; drawn = M.today(); nav.hidden = !D; doc.documentElement.classList.toggle('hush', !!S.ui.hush); main.dataset.view = doc.body.dataset.view = v; lidAt = 90;
   if (D) { nav.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); nav.querySelector('.tabs').style.setProperty('--at', Math.max(0, ORDER.indexOf(v)));
-    const run = M.pots(D, drawn).filter(p => !p.carry), left = run.reduce((n, p) => n + p.left, 0), t = nav.querySelector('[data-v=home] span'); t.replaceChildren(h('span.nm', {text: 'Home'}), run.length ? h('span.amt', {text: U.cash(left, 0)}) : null || ''); t.className = run.length ? 'has' : ''; t.parentNode.setAttribute('aria-label', run.length ? 'Home, ' + U.cash(left, 0) + ' left' : 'Home'); }
+    const run = M.pots(D, drawn).filter(p => !p.carry), left = run.reduce((n, p) => n + p.left, 0), t = nav.querySelector('[data-v=home] span'); t.replaceChildren(h('span.nm', {text: 'Home'}), run.length ? h('span.amt', {text: U.cash(left, 0)}) : null || ''); t.className = run.length ? 'has' : ''; t.parentNode.setAttribute('aria-label', run.length ? 'Home, ' + U.hide(U.cash(left, 0)) + ' left' : 'Home'); }
   for (const k in U.screens) if (k !== v && U.screens[k].leave && U.screens[k].on) { U.screens[k].on = false; U.screens[k].leave(); } scr.on = true; scr.render(main, {enter: !!enter && !U.calm(), D, t: drawn});
 }
 U.draw = draw;
@@ -94,7 +94,7 @@ setInterval(() => { if (drawn && drawn !== M.today() && doc.visibilityState === 
 /* U.open(make) shows a sheet. make() returns {title, body:[...], foot:[...], tall, hold, right, done}. Opening another puts it on top, with a way back. */
 const sheet = $('sheet'), stack = []; let was = null;
 U.open = function (make, o) { const top = stack[stack.length - 1]; if (top) top.y = body() ? body().scrollTop : 0; stack.push(Object.assign({make, y: 0}, o)); build('in'); };
-U.redraw = () => { const t = stack[stack.length - 1]; if (!t) return; t.y = body() ? body().scrollTop : 0; build(); };
+U.redraw = () => { const t = stack[stack.length - 1]; if (!t) return; t.y = body() ? body().scrollTop : 0; const held = sheet.contains(doc.activeElement); build(); if (held && !sheet.contains(doc.activeElement)) $('sheet-title').focus({preventScroll: true}); };
 U.back = () => { if (stack.length < 2) return shut(); const t = stack.pop(); if (t.done) t.done(); build('back'); };
 U.close = () => shut(); U.sheetOpen = () => sheet.open;
 /* On a phone an open sheet covers the page, so whatever moves back there can rest until it goes away. */
@@ -102,10 +102,10 @@ U.covered = () => sheet.open && !sheet.classList.contains('bye') && !U.wide(); c
 const body = () => sheet.querySelector('.sb');
 function build(how) {
   const t = stack[stack.length - 1], v = t.make(); t.hold = !!v.hold; t.done = v.done; sheet.classList.toggle('tall', !!v.tall); sheet.classList.remove('bye'); sheet.style.setProperty('--drag', '0px');
-  const b = h('div.sb' + (how && sheet.open ? '.swap' : ''), v.body), said = sheet.querySelector('.tb'); sheet.replaceChildren(h('div.grab', h('div.sh', stack.length > 1 ? h('button.round', {type: 'button', 'aria-label': 'Back', onclick: U.back}, U.icon('back')) : null, h('h2', {id: 'sheet-title', tabindex: -1, 'data-quiet': true, text: v.title}), v.right || null, h('button.round', {type: 'button', 'aria-label': 'Close', onclick: () => shut()}, U.icon('close')))), b); if (v.foot) sheet.append(h('div.sf', v.foot)); if (said && said.firstChild) sheet.append(said);      // a message with its Undo outlives the redraw
+  const b = h('div.sb' + (how && sheet.open ? '.swap' : ''), v.body), said = sheet.querySelector('.tb'); sheet.replaceChildren(h('div.grab', h('div.sh', stack.length > 1 ? h('button.round', {type: 'button', 'aria-label': 'Back', onclick: U.back}, U.icon('back')) : null, h('h2', {id: 'sheet-title', tabindex: -1, 'data-quiet': true, text: v.title}), v.right || null, h('button.round', {type: 'button', 'aria-label': 'Close', onclick: () => shut()}, U.icon('close')))), b); if (said && said.firstChild) sheet.append(said); if (v.foot) sheet.append(h('div.sf', v.foot));      // a message with its Undo outlives the redraw
   if (!sheet.open) { was = doc.activeElement; sheet.showModal(); nav.classList.toggle('away', !U.wide()); cover(); } b.scrollTop = how === 'in' ? 0 : t.y; if (how) { const f = sheet.querySelector('[data-first]') || sheet.querySelector('h2'); f.focus({preventScroll: true}); } if (v.ready) v.ready();
 }
-function shut(now) { if (!sheet.open) return; while (stack.length) { const t = stack.pop(); if (t.done) t.done(); } nav.classList.remove('away'); const end = () => { if (stack.length) return; sheet.classList.remove('bye'); sheet.close(); sheet.replaceChildren(); sheet.style.cssText = ''; if (was && was.isConnected) was.focus({preventScroll: true}); was = null; }; if (now || U.calm()) end(); else { sheet.classList.add('bye'); setTimeout(end, 225); } cover(); }
+function shut(now) { if (!sheet.open) return; while (stack.length) { const t = stack.pop(); if (t.done) t.done(); } nav.classList.remove('away'); const end = () => { if (stack.length) return; sheet.classList.remove('bye'); sheet.close(); sheet.replaceChildren(); sheet.style.cssText = ''; const to = was && !was.isConnected && was.dataset.id ? main.querySelector('[data-id="' + was.dataset.id + '"]') : was; if (to && to.isConnected) to.focus({preventScroll: true}); was = null; }; if (now) end(); else { sheet.classList.add('bye'); setTimeout(end, U.calm() ? 60 : 225); } cover(); }
 sheet.addEventListener('cancel', e => { e.preventDefault(); if (stack.length > 1) U.back(); else shut(); }); sheet.addEventListener('click', e => { if (e.target !== sheet) return; const r = sheet.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) shut(); });
 /* Pull it down to put it away. iOS decides on the first movement of a finger whether the page scrolls, so the choice is made right there. */
 { let g = null; const own = (n, side) => { for (; n && n !== sheet; n = n.parentElement) { if (n.matches('[data-still],input,textarea,select') || side && n.matches('.chips,[data-x]')) return true; const a = getComputedStyle(n).touchAction; if (!n.matches('.grab') && (a === 'none' || side && a === 'pan-y')) return true; } return false; };
@@ -118,16 +118,19 @@ sheet.addEventListener('cancel', e => { e.preventDefault(); if (stack.length > 1
   const end = e => { if (g && g.mode === 'drag') { const y = parseFloat(sheet.style.getPropertyValue('--drag')) || 0, v = e.timeStamp - g.time > 90 ? 0 : g.v; sheet.style.transition = 'transform .4s cubic-bezier(.32,.72,0,1)'; if (e.type === 'touchend' && (y > sheet.offsetHeight * .3 && v > -.15 || y > 20 && v > .45)) shut(); else sheet.style.setProperty('--drag', '0px'); } g = null; };
   sheet.addEventListener('touchend', end); sheet.addEventListener('touchcancel', end); }
 /* While he types, the sheet sits on top of the keyboard. It goes by the focused field, because iOS can report old sizes after the keyboard has gone. */
-if (root.visualViewport) { const v = root.visualViewport, fit = () => { const f = doc.activeElement, kb = innerHeight - v.height - v.offsetTop, up = sheet.open && !U.wide() && v.scale < 1.05 && kb > 90 && f && sheet.contains(f) && f.matches('input,textarea'); sheet.style.bottom = up ? kb + 'px' : ''; sheet.style.maxHeight = up ? v.height - 12 + 'px' : ''; sheet.classList.toggle('kb', !!up); if (up && !sheet.classList.contains('tall')) f.scrollIntoView({block: 'nearest'}); }; v.addEventListener('resize', fit); v.addEventListener('scroll', fit); sheet.addEventListener('focusout', () => requestAnimationFrame(fit)); }
+if (root.visualViewport) { const v = root.visualViewport, fit = () => { const f = doc.activeElement, board = innerHeight - v.height, kb = board - v.offsetTop, up = sheet.open && !U.wide() && v.scale < 1.05 && board > 90 && kb > 0 && f && sheet.contains(f) && f.matches('input,textarea'); sheet.style.bottom = up ? kb + 'px' : ''; sheet.style.maxHeight = up ? 'calc(' + v.height + 'px - var(--top) - 14px)' : ''; sheet.classList.toggle('kb', !!up); if (up && !sheet.querySelector('.ad-tray')) f.scrollIntoView({block: 'nearest'}); }; v.addEventListener('resize', fit); v.addEventListener('scroll', fit); sheet.addEventListener('focusout', () => requestAnimationFrame(fit)); }
+
+/* Syncing that only starts again when he does something about it. A lost connection or a busy GitHub comes back by itself. */
+U.stopped = () => S.state === 'fail' && ['key', 'repo', 'public', 'data'].includes(S.why);
 
 /* ---------- messages ---------- */
-const toast = $('toast'); let gone = null;
+const toast = $('toast'); let gone = null, note = null;
 U.toast = function (text, o) {
-  o = o || {}; clearTimeout(gone); const n = h('div.note', h('span', {text}), o.undo ? h('button', {type: 'button', text: o.label || 'Undo', onclick: () => { hide(); o.undo(); if (!o.label) U.toast('Undone'); }}) : null); let box = toast; if (sheet.open && !sheet.classList.contains('bye')) { box = sheet.querySelector('.tb') || sheet.appendChild(h('div.tb', {role: 'status', style: 'position:absolute;left:16px;right:16px;bottom:24px;display:flex;justify-content:center;pointer-events:none;z-index:5'})); }
-  const hide = () => { clearTimeout(gone); n.classList.add('bye'); setTimeout(() => n.remove(), 200); }; box.replaceChildren(n); gone = setTimeout(hide, o.ms || (o.undo ? 7000 : 2200 + text.length * 35));
+  o = o || {}; clearTimeout(gone); const n = h('div.note', h('span', {text}), o.undo ? h('button', {type: 'button', text: o.label || 'Undo', onclick: () => { hide(); o.undo(); if (!o.label) U.toast('Undone'); }}) : null); let box = toast; if (sheet.open && !sheet.classList.contains('bye')) { box = sheet.querySelector('.tb') || sheet.insertBefore(h('div.tb', {role: 'status'}), body().nextSibling); }
+  const hide = () => { clearTimeout(gone); n.classList.add('bye'); setTimeout(() => n.remove(), 200); }; if (note) note.remove(); note = n; box.replaceChildren(n); gone = setTimeout(hide, o.ms || (o.undo ? 7000 : 2200 + text.length * 35));
 };
 /* What to say after a save: the name, the amount, and what is left where it came from. */
-U.saved = (x, word) => { const a = M.acct(S.D, x.ac), v = a ? M.bal(S.D, a.id) : 0; return (word || 'Added') + ' ' + (x.w || 'entry') + ', ' + U.cash(x.a) + '.' + (a ? ' ' + a.name + (a.type === 'credit' ? (v > 0 ? ' owes ' + U.cash(v) : ' is paid off') : ' has ' + U.cash(v)) + '.' : ''); };
+U.saved = (x, word) => { const a = M.acct(S.D, x.ac), v = a ? M.bal(S.D, a.id) : 0; return (word || 'Added') + ' ' + (x.w || 'entry') + ', ' + U.cash(x.a) + '.' + (a ? ' ' + a.name + (a.type === 'credit' ? (v > 0 ? ' owes ' + U.cash(v) : v < 0 ? ' is paid ahead by ' + U.cash(-v) : ' is paid off') : ' has ' + U.cash(v)) + '.' : ''); };
 U.sure = (b, text, fn) => { if (b.dataset.sure) fn(); else { b.dataset.sure = 1; b.textContent = text; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; } }, 6000); } };
 
 /* Every page can call these; the files that own them put the real ones in place. */
@@ -135,4 +138,4 @@ U.sure = (b, text, fn) => { if (b.dataset.sure) fn(); else { b.dataset.sure = 1;
 
 U.start = function () { frame(); const v = location.hash.slice(1); U.view = U.screens[v] && v !== 'welcome' ? v : 'home'; if (S.ui.look) doc.documentElement.dataset.look = S.ui.look; draw(true); };
 })(window);
-/* version 20261228d */
+/* version 20261229a */
