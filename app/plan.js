@@ -144,7 +144,7 @@ function river(D, o) {
   function words() {
     r.L.forEach((l, i) => { const q = rows[i], t = why(l); q.sub.replaceChildren(...[].concat(t || [])); q.sub.hidden = !t; q.sub.className = poor(l) ? 'warn' : ''; q.box.classList.toggle('dry', !l.got); q.amt.replaceChildren(U.amt(l.got)); });
     const got = r.L.map((l, i) => [l.got, names[i]]).filter(q => q[0]).sort((a, b) => b[0] - a[0]);
-    svg.setAttribute('aria-label', got.length ? 'Your pay of ' + U.cash(r.amt) + ' drawn as a river with ' + U.n(got.length, 'stream') + '. The widest is ' + got[0][1] + ' with ' + U.cash(got[0][0]) + '.' : 'A dry river, there is no pay to share out.');
+    svg.setAttribute('aria-label', got.length ? U.hide('Your pay of ' + U.cash(r.amt) + ' drawn as a river with ' + U.n(got.length, 'stream') + '. The widest is ' + got[0][1] + ' with ' + U.cash(got[0][0]) + '.') : 'A dry river, there is no pay to share out.');
   }
   /* Shows another amount. With soft the banks move to their new place, otherwise they are there at once. */
   r.set = (amt, soft) => {
@@ -530,16 +530,16 @@ U.payday = function () {
       const from = sign.getBoundingClientRect(), num = h('span.big', {'aria-hidden': 'true'}), want = r.L.map(l => l.got), sb = top.parentNode.parentNode; U.setBig(num, amt); head().replaceChildren('Sharing out ', U.amt(amt)); head().focus({preventScroll: true});
       top.style.minHeight = top.offsetHeight + 'px'; top.replaceChildren(h('p.pl-in', {text: 'Still to share out'}), num); foot.replaceChildren(); const to = num.getBoundingClientRect(), more = sb.scrollHeight - sb.clientHeight;
       if (!U.calm()) num.animate([{transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px)'}, {transform: 'none'}], {duration: 460, easing: 'cubic-bezier(.22,.8,.24,1)'});
-      r.el.classList.add('pl-flow'); r.rows.forEach(q => { q.amt.firstChild.textContent = U.cash(0); q.box.classList.add('dry'); });
+      r.el.classList.add('pl-flow'); r.rows.forEach(q => { q.amt.firstChild.textContent = U.hide(U.cash(0)); q.box.classList.add('dry'); });
       const arrive = (flow, q) => {
-        let left = amt; flow.forEach((f, i) => { const v = want[i] * clamp((f - .3) / .7, 0, 1), row = r.rows[i], cents = want[i] % 1; if (!v) return; left -= v; row.box.classList.remove('dry'); row.amt.firstChild.textContent = U.cash(cents ? v : Math.round(v), cents ? 2 : 0); });
+        let left = amt; flow.forEach((f, i) => { const v = want[i] * clamp((f - .3) / .7, 0, 1), row = r.rows[i], cents = want[i] % 1; if (!v) return; left -= v; row.box.classList.remove('dry'); row.amt.firstChild.textContent = U.hide(U.cash(cents ? v : Math.round(v), cents ? 2 : 0)); });
         U.setBig(num, Math.max(0, left)); if (more > 0) sb.scrollTop = more * ease(q);
       };
       setTimeout(() => { if (r.el.isConnected && saved) pouring = r.pour(250, 640, arrive, end); }, U.calm() ? 0 : 120);      // the page behind redraws first
     }
     function end() {
       const n = saved.n, next = n ? U.btn('main', n === 1 ? 'Make the transfer' : 'Make the ' + n + ' transfers', U.redraw) : U.btn('main', 'Done', U.close), all = h('span', 'All ', U.amt(amt), ' has a place'), why = h('p.say', saved.words); pouring = null;
-      head().textContent = 'Shared out'; top.replaceChildren(h('h3.pl-all', h('i', U.icon('check')), all), why); foot.replaceChildren(h('div.pair.pl-two', U.btn('', 'Undo', takeBack), next)); told.textContent = all.textContent + '. ' + why.textContent; r.shine(); next.focus({preventScroll: true});
+      head().textContent = 'Shared out'; top.replaceChildren(h('h3.pl-all', h('i', U.icon('check')), all), why); foot.replaceChildren(h('div.pair.pl-two', U.btn('', 'Undo', takeBack), next)); told.textContent = all.textContent + '. ' + why.textContent; r.shine(); next.focus({preventScroll: true}); top.parentNode.parentNode.scrollTo({top: 0, behavior: U.calm() ? 'auto' : 'smooth'});
     }
     return {title: on.landed ? 'Share out your pay' : on.again ? 'How much came in?' : 'Did your pay land?', tall: many, hold: true, foot: [foot],
       body: [h('div.pl-ritual', {onclick: () => { if (pouring) pouring.end(); }}, top, r && h('div.pl-bleed', r.el), told)],
@@ -565,4 +565,4 @@ U.screens.plan = {
   leave() { trial = before = null; }
 };
 })(window);
-/* version 20261228b */
+/* version 20261228c */

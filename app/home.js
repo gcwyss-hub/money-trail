@@ -11,16 +11,18 @@ const until = c => c.real ? U.long(c.end) : 'the end of ' + M.dt(M.addD(c.end, -
 const road = {cv: null, t: null, flat: null, box: null, T: null, seen: false, played: false};
 const mood = () => ({dark: U.dark(), date: new Date()});
 function start() {
-  if (!road.box || !road.box.isConnected) return; const flat = !!S.ui.flat;
-  if (road.t && road.flat !== flat) { road.t.destroy(); road.t = null; road.cv = null; }
+  if (!road.box || !road.box.isConnected) return; const flat = !!S.ui.flat || road.lost > 2;
+  if (road.t && road.flat !== flat) { road.t.destroy(); road.t = null; road.cv = null; road.told = false; }
   if (!road.cv) { road.cv = h('canvas.ho-cv', {'aria-hidden': 'true'}); road.flat = flat; }
   if (road.cv.parentNode !== road.box) { road.box.prepend(road.cv); if (road.t) road.t.resize(); }
-  const o = Object.assign({reduce: U.calm()}, mood());
+  const o = Object.assign({reduce: U.calm(), foot: foot(), orb: orb(), gone}, mood());
   if (!road.t) { try { road.t = flat || !root.MTTrail ? null : root.MTTrail.create(road.cv, o); } catch (e) { road.t = null; } if (!road.t) { road.cv.remove(); road.cv = h('div.ho-cv', {'aria-hidden': 'true'}); road.box.prepend(road.cv); road.t = root.MTTrail2D.create(road.cv, o); } }
   else road.t.light(mood());
-  const T = road.T; road.t.set({days: T.c.days, past: T.past, next: T.next, max: T.max, bills: T.bills, foot: foot(), orb: orb()}); road.t.resume(); place();
+  road.seen = true; road.due = true; run(); place();
   road.cv.classList.add('on'); if (!road.played) { road.played = true; if (!U.calm()) road.t.play(); }
 }
+/* An iPhone may take the 3D away while the app sleeps. Then a new picture is made, and after three times the flat road takes over. */
+function gone() { road.lost = (road.lost || 0) + 1; if (road.t) road.t.destroy(); if (road.cv) road.cv.remove(); road.t = road.cv = null; road.told = false; start(); }
 /* Two things the picture has to know about the page: how much of its lower edge is covered by the status line, and where the moon or sun may stand without touching the number. */
 const foot = () => { const n = road.box.parentNode.querySelector('.ho-now'); return n ? n.offsetHeight + (U.wide() ? 26 : 0) + 40 : 110; };
 const orb = () => { const w = road.box.clientWidth, a = road.box.getBoundingClientRect(), n = road.box.parentNode.querySelector('.ho-big'), g = road.box.parentNode.querySelector('.ho-gear').getBoundingClientRect(); const r = doc.createRange(); r.selectNodeContents(n); const right = r.getBoundingClientRect().right - a.left; return U.wide() ? {x: w * .8, y: 130} : right > w - 112 ? {x: g.left - a.left - 44, y: g.top - a.top + g.height / 2} : {x: w - 80, y: n.getBoundingClientRect().top - a.top + n.offsetHeight / 2}; };
@@ -30,8 +32,15 @@ function place() {
   const [now, pay] = road.box.querySelectorAll('.ho-tag'); if (!now) return; put(now, T.c.day, 17); put(pay, T.c.days, 17); pay.hidden = T.c.left < 4;
   if (!pay.hidden) { const a = now.getBoundingClientRect(), b = pay.getBoundingClientRect(); if (a.right > b.left - 8 && Math.abs(a.top - b.top) < 22) pay.hidden = true; }
 }
-const eye = 'IntersectionObserver' in root ? new IntersectionObserver(l => { road.seen = l[l.length - 1].isIntersecting; if (road.t) road.seen && doc.visibilityState === 'visible' ? road.t.resume() : road.t.pause(); }) : null;
-doc.addEventListener('visibilitychange', () => { if (!road.t || !road.box || !road.box.isConnected) return; if (doc.visibilityState !== 'visible') road.t.pause(); else { road.t.light(mood()); if (road.seen) road.t.resume(); } });
+/* The picture only runs while he can see it. New amounts wait until then too, so he sees the road move and not just the result. The first time they are drawn at once. */
+function run() {
+  if (!road.t || !road.box || !road.box.isConnected) return; const on = road.seen && doc.visibilityState === 'visible' && !U.covered();
+  if (road.due && (on || !road.told)) { const T = road.T; road.due = false; road.told = true; road.t.set({days: T.c.days, past: T.past, next: T.next, max: T.max, bills: T.bills, foot: foot(), orb: orb()}); place(); }
+  if (on) road.t.resume(); else road.t.pause();
+}
+doc.addEventListener('mt:cover', run);
+const eye = 'IntersectionObserver' in root ? new IntersectionObserver(l => { road.seen = l[l.length - 1].isIntersecting; run(); }) : null;
+doc.addEventListener('visibilitychange', () => { if (!road.t || !road.box || !road.box.isConnected) return; if (doc.visibilityState === 'visible') road.t.light(mood()); run(); });
 let fit = 0; addEventListener('resize', () => { cancelAnimationFrame(fit); fit = requestAnimationFrame(() => { if (road.t && road.box && road.box.isConnected) { road.t.resize(); start(); } }); });
 
 /* ---------- the top: number, sentence, picture ---------- */
@@ -88,8 +97,8 @@ function hero(D, t, T, enter) {
   }
   const dayAt = e => road.t.dayAt(e.clientX - box.getBoundingClientRect().left);
   box.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; on = false; });
-  box.addEventListener('pointermove', e => { if (!road.t) return; if (e.pointerType === 'mouse') { const r = box.getBoundingClientRect(); road.t.tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); if (e.clientY - r.top > r.height * .42) scrub(dayAt(e)); else scrub(null); return; } if (!on) { if (Math.abs(e.clientX - x0) < 7 || Math.abs(e.clientX - x0) < Math.abs(e.clientY - y0)) return; on = true; try { box.setPointerCapture(e.pointerId); } catch (x) {} } scrub(dayAt(e)); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => box.addEventListener(n, e => { if (n === 'pointerleave' && on) return; on = false; scrub(null); if (road.t && e.pointerType === 'mouse') road.t.tilt(0, 0); }));
+  box.addEventListener('pointermove', e => { if (!road.t) return; if (e.pointerType === 'mouse') { const r = box.getBoundingClientRect(); road.t.tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); if (e.clientY - r.top > r.height * .42) scrub(dayAt(e)); else scrub(null); return; } if (!on) { if (Math.abs(e.clientX - x0) < 7 || Math.abs(e.clientX - x0) < Math.abs(e.clientY - y0)) return; on = true; try { box.setPointerCapture(e.pointerId); } catch (x) {} } const r = box.getBoundingClientRect(); road.t.tilt((e.clientX - r.left) / r.width * 1.7 - .85, 0); scrub(dayAt(e)); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => box.addEventListener(n, e => { if (n === 'pointerleave' && on) return; on = false; scrub(null); if (road.t) road.t.tilt(0, 0); }));
   return {el, box};
 }
 
@@ -180,4 +189,4 @@ U.screens.home = {
 };
 setInterval(() => { if (road.t && road.seen && doc.visibilityState === 'visible' && U.view === 'home') road.t.light(mood()); }, 6e5);   // the light follows the clock
 })(window);
-/* version 20261228b */
+/* version 20261228c */

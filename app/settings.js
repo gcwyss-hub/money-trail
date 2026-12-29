@@ -512,4 +512,4 @@ function landscape() {
     s('radialGradient', {id: 'st-g-halo'}, s('stop.st-h1', {offset: .1}), s('stop.st-h0', {offset: 1})), s('linearGradient', {id: 'st-g-beam', x1: 0, x2: 1}, s('stop.st-l1', {offset: 0}), s('stop.st-l0', {offset: 1})), s('radialGradient', {id: 'st-g-warm'}, s('stop.st-w1', {offset: 0}), s('stop.st-w0', {offset: 1}))), out), word(FROM, 'Payday'), word(NOW + 12, 'Today'), word(TO, 'Payday'));
 }
 })(window);
-/* version 20261228b */
+/* version 20261228c */

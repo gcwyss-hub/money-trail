@@ -56,4 +56,4 @@
   .ho-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;padding:16px 0 0;align-items:start}.ho-body>.stack+.stack{margin-top:0}.ho-slot{height:190px;padding:20px 40px 0}
 }
 @media(max-width:350px){.ho-say{padding:8px 16px 0}.ho-top{padding-left:16px}.ho-mini .amt{font-size:1rem}}
-/* version 20261228b */
+/* version 20261228c */

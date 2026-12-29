@@ -2,7 +2,7 @@
    All files of one version are fetched and checked first; until every one of them has arrived, the version he already has keeps running.
    Only the app's own files are kept here, never any money data. */
 'use strict';
-const V = '20261228b', BOX = 'money-trail-app-' + V, FILES = ['./', 'style.css', 'home.css', 'add.css', 'activity.css', 'insights.css', 'plan.css', 'bills.css', 'settings.css', 'core.js', 'store.js', 'icons.js', 'trail2d.js', 'trail3d.js', 'ui.js', 'home.js', 'add.js', 'activity.js', 'insights.js', 'plan.js', 'bills.js', 'settings.js', 'start.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const V = '20261228c', BOX = 'money-trail-app-' + V, FILES = ['./', 'style.css', 'home.css', 'add.css', 'activity.css', 'insights.css', 'plan.css', 'bills.css', 'settings.css', 'core.js', 'store.js', 'icons.js', 'trail2d.js', 'trail3d.js', 'ui.js', 'home.js', 'add.js', 'activity.js', 'insights.js', 'plan.js', 'bills.js', 'settings.js', 'start.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const names = await caches.keys(), box = await caches.open(BOX);
   try {

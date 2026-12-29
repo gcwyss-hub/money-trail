@@ -199,7 +199,7 @@ function pace(v) {
   const show = k => {
     const x = (k + 1) / days * 100, y = mine[k] / top * 100, [sum, word, cls] = plan ? flag(off(k)) : [U.cash(mine[k], 0), '', ''], end = k === n - 1, day = U.long(M.addD(l.start, k));
     [dot, wire, note].forEach(e => { e.style.left = x + '%'; }); dot.style.bottom = y + '%'; wire.hidden = end; note.style.bottom = Math.max(9, y) + '%'; note.className = 'in-note ' + cls + (x > 58 ? ' left' : ''); note.replaceChildren(h('span.amt', {text: sum}), word); note.hidden = !mine[k] && end;
-    say.replaceChildren(end ? '' : day + ': ', money(mine[k]), ...(plan ? [' of ', money(plan)] : []), ' used', end && !l.now ? '.' : ' by day ' + (k + 1) + ' of ' + days + '.'); slide.value = k + 1; slide.setAttribute('aria-valuetext', day + ', ' + U.cash(mine[k], 0) + ' used' + (plan ? ', ' + sum + word : ''));
+    say.replaceChildren(end ? '' : day + ': ', money(mine[k]), ...(plan ? [' of ', money(plan)] : []), ' used', end && !l.now ? '.' : ' by day ' + (k + 1) + ' of ' + days + '.'); slide.value = k + 1; slide.setAttribute('aria-valuetext', U.hide(day + ', ' + U.cash(mine[k], 0) + ' used' + (plan ? ', ' + sum + word : '')));
   };
   const last = flag(off(n - 1)), svg = s('svg', {class: 'in-pace', viewBox: `0 0 ${days} 100`, preserveAspectRatio: 'none', role: 'img', 'aria-label': (pots.length ? and(pots.map(p => p.name)) : 'Everyday spending') + ': ' + U.cash(mine[n - 1], 0) + ' used after ' + n + ' of ' + days + ' days' + (plan ? ', ' + (last[0] ? last[0] + last[1] : 'right on') + ' an even pace to ' + U.cash(plan, 0) : '') + '.'},
     layers.reverse().map(q => s('path', {class: 'in-area ' + q.hue, d: steps(q.c) + 'V100z'})), then && s('path', {class: 'in-then', d: steps(then)}), plan > 0 && s('path', {class: 'in-even', d: `M0 100L${days} ${Y(plan)}`}), s('path', {class: 'in-mine', d: steps(mine)}));
@@ -323,4 +323,4 @@ U.screens.insights = {
 /* The picture is drawn for one width, so it is drawn again when the window gets another one. */
 addEventListener('resize', () => { if (U.view === 'insights' && S.D && Math.abs(doc.getElementById('main').clientWidth - st.width) > 1) U.draw(false); });
 })(window);
-/* version 20261228b */
+/* version 20261228c */

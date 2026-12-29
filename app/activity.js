@@ -218,9 +218,9 @@ function pickDay(i) { const b = bars[i]; change({lens: i === picked() ? null : {
 function nameDay() {
   if (!bars.length) return;
   const i = over >= 0 ? over : picked(), b = bars[i], o = bars[over];
-  el.head.firstChild.textContent = o ? o.name : `Last ${SPAN} days`; el.head.lastChild.textContent = o ? U.cash(o.v, 2) : ''; el.head.classList.toggle('ac-named', !!o);
+  el.head.firstChild.textContent = o ? o.name : `Last ${SPAN} days`; el.head.lastChild.textContent = o ? U.hide(U.cash(o.v, 2)) : ''; el.head.classList.toggle('ac-named', !!o);
   el.plot.classList.toggle('ac-dim', !!b); el.plot.querySelectorAll('.ac-col').forEach((c, q) => c.classList.toggle('ac-on', q === i));
-  el.plot.setAttribute('aria-valuenow', i < 0 ? SPAN - 1 : i); el.plot.setAttribute('aria-valuetext', b ? b.name + ', ' + U.cash(b.v) + (b.ac ? ', mostly ' + M.an(S.D, b.ac) : '') : 'No day picked');
+  el.plot.setAttribute('aria-valuenow', i < 0 ? SPAN - 1 : i); el.plot.setAttribute('aria-valuetext', b ? b.name + ', ' + U.hide(U.cash(b.v)) + (b.ac ? ', mostly ' + M.an(S.D, b.ac) : '') : 'No day picked');
 }
 function keyInPicture(e) {
   const now = picked(), step = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key];
@@ -464,4 +464,4 @@ U.screens.activity = {
   }, scroll
 };
 })(window);
-/* version 20261228b */
+/* version 20261228c */

@@ -9,7 +9,7 @@ U.D = () => S.D; U.today = () => M.today(); U.dark = () => { const l = doc.docum
 /* h('div.card.big', {text, onclick, style, ...}, child, child) makes an element. Text always goes in as text, never as HTML. */
 /* 'Hide amounts' works on every sentence too: while it is on, no sum of money is even put on the page. */
 U.hide = t => S.ui.hush && typeof t === 'string' ? t.replace(/[\u2212+-]?\$\d[\d,]*(?:\.\d+)?k?/g, '\u2022\u2022\u2022\u2022') : t;
-const put = (n, a, kids) => { for (const k in a) { const v = a[k]; if (v == null || v === false) continue; if (k === 'text') n.textContent = U.hide(v); else if (k === 'value') n.value = v; else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v); else if (k === 'vars') for (const q in v) n.style.setProperty(q, v[q]); else n.setAttribute(k, v === true ? '' : v); } add(n, kids); return n; };
+const put = (n, a, kids) => { for (const k in a) { const v = a[k]; if (v == null || v === false) continue; if (k === 'text') n.textContent = U.hide(v); else if (k === 'value') n.value = v; else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v); else if (k === 'vars') for (const q in v) n.style.setProperty(q, v[q]); else n.setAttribute(k, v === true ? '' : U.hide(v)); } add(n, kids); return n; };
 const add = (n, kids) => { for (const c of kids) if (Array.isArray(c)) add(n, c); else if (c != null && c !== false) n.append(U.hide(c)); };
 const split = t => { const p = t.split('.'); return [p[0] || 'div', p.slice(1).join(' ')]; };
 const h = U.h = (t, a, ...kids) => { const [tag, cls] = split(t), n = doc.createElement(tag); if (cls) n.className = cls; if (a && (a.nodeType || typeof a !== 'object' || Array.isArray(a))) { kids.unshift(a); a = null; } return put(n, a || {}, kids); };
@@ -97,13 +97,15 @@ U.open = function (make, o) { const top = stack[stack.length - 1]; if (top) top.
 U.redraw = () => { const t = stack[stack.length - 1]; if (!t) return; t.y = body() ? body().scrollTop : 0; build(); };
 U.back = () => { if (stack.length < 2) return shut(); const t = stack.pop(); if (t.done) t.done(); build('back'); };
 U.close = () => shut(); U.sheetOpen = () => sheet.open;
+/* On a phone an open sheet covers the page, so whatever moves back there can rest until it goes away. */
+U.covered = () => sheet.open && !sheet.classList.contains('bye') && !U.wide(); const cover = () => doc.dispatchEvent(new Event('mt:cover'));
 const body = () => sheet.querySelector('.sb');
 function build(how) {
   const t = stack[stack.length - 1], v = t.make(); t.hold = !!v.hold; t.done = v.done; sheet.classList.toggle('tall', !!v.tall); sheet.classList.remove('bye'); sheet.style.setProperty('--drag', '0px');
-  const b = h('div.sb' + (how && sheet.open ? '.swap' : ''), v.body); sheet.replaceChildren(h('div.grab', h('div.sh', stack.length > 1 ? h('button.round', {type: 'button', 'aria-label': 'Back', onclick: U.back}, U.icon('back')) : null, h('h2', {id: 'sheet-title', tabindex: -1, 'data-quiet': true, text: v.title}), v.right || null, h('button.round', {type: 'button', 'aria-label': 'Close', onclick: () => shut()}, U.icon('close')))), b); if (v.foot) sheet.append(h('div.sf', v.foot));
-  if (!sheet.open) { was = doc.activeElement; sheet.showModal(); nav.classList.toggle('away', !U.wide()); } b.scrollTop = how === 'in' ? 0 : t.y; if (how) { const f = sheet.querySelector('[data-first]') || sheet.querySelector('h2'); f.focus({preventScroll: true}); } if (v.ready) v.ready();
+  const b = h('div.sb' + (how && sheet.open ? '.swap' : ''), v.body), said = sheet.querySelector('.tb'); sheet.replaceChildren(h('div.grab', h('div.sh', stack.length > 1 ? h('button.round', {type: 'button', 'aria-label': 'Back', onclick: U.back}, U.icon('back')) : null, h('h2', {id: 'sheet-title', tabindex: -1, 'data-quiet': true, text: v.title}), v.right || null, h('button.round', {type: 'button', 'aria-label': 'Close', onclick: () => shut()}, U.icon('close')))), b); if (v.foot) sheet.append(h('div.sf', v.foot)); if (said && said.firstChild) sheet.append(said);      // a message with its Undo outlives the redraw
+  if (!sheet.open) { was = doc.activeElement; sheet.showModal(); nav.classList.toggle('away', !U.wide()); cover(); } b.scrollTop = how === 'in' ? 0 : t.y; if (how) { const f = sheet.querySelector('[data-first]') || sheet.querySelector('h2'); f.focus({preventScroll: true}); } if (v.ready) v.ready();
 }
-function shut(now) { if (!sheet.open) return; while (stack.length) { const t = stack.pop(); if (t.done) t.done(); } nav.classList.remove('away'); const end = () => { if (stack.length) return; sheet.classList.remove('bye'); sheet.close(); sheet.replaceChildren(); sheet.style.cssText = ''; if (was && was.isConnected) was.focus({preventScroll: true}); was = null; }; if (now || U.calm()) end(); else { sheet.classList.add('bye'); setTimeout(end, 225); } }
+function shut(now) { if (!sheet.open) return; while (stack.length) { const t = stack.pop(); if (t.done) t.done(); } nav.classList.remove('away'); const end = () => { if (stack.length) return; sheet.classList.remove('bye'); sheet.close(); sheet.replaceChildren(); sheet.style.cssText = ''; if (was && was.isConnected) was.focus({preventScroll: true}); was = null; }; if (now || U.calm()) end(); else { sheet.classList.add('bye'); setTimeout(end, 225); } cover(); }
 sheet.addEventListener('cancel', e => { e.preventDefault(); if (stack.length > 1) U.back(); else shut(); }); sheet.addEventListener('click', e => { if (e.target !== sheet) return; const r = sheet.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) shut(); });
 /* Pull it down to put it away. iOS decides on the first movement of a finger whether the page scrolls, so the choice is made right there. */
 { let g = null; const own = (n, side) => { for (; n && n !== sheet; n = n.parentElement) { if (n.matches('[data-still],input,textarea,select') || side && n.matches('.chips,[data-x]')) return true; const a = getComputedStyle(n).touchAction; if (!n.matches('.grab') && (a === 'none' || side && a === 'pan-y')) return true; } return false; };
@@ -133,4 +135,4 @@ U.sure = (b, text, fn) => { if (b.dataset.sure) fn(); else { b.dataset.sure = 1;
 
 U.start = function () { frame(); const v = location.hash.slice(1); U.view = U.screens[v] && v !== 'welcome' ? v : 'home'; if (S.ui.look) doc.documentElement.dataset.look = S.ui.look; draw(true); };
 })(window);
-/* version 20261228b */
+/* version 20261228c */
