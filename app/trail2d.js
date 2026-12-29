@@ -58,4 +58,4 @@ function create(box, o) {
 }
 root.MTTrail2D = {create};
 })(window);
-/* version 20261229a */
+/* version 20261229b */

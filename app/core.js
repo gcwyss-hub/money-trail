@@ -85,13 +85,14 @@ M.cycle = function (D, t) {
 /* A fair part of an account for each day that is left. What went out today still counts in today's part, the same way the big number on Home does it. */
 M.daily = function (L, ac, left, c, t) {
   const gone = L.reduce((n, x) => n + (x.d === t && x.ac === ac && M.spent(x) ? x.a : 0), 0), share = (left + gone) / c.left, over = c.left > 1 && gone > share + .004;
-  return {v: Math.max(0, over ? left / (c.left - 1) : share), over};
+  return {v: Math.max(0, over ? left / (c.left - 1) : c.left > 1 ? share : left), over};
 };
 M.isPay = x => /^(my )?pay(che(ck|que)|roll)?$/i.test((x.w || '').trim());
+M.payIn = l => l.find(M.isPay) || l[0] || null;
 /* Payday as an event: open from the day pay is due until he says it landed (or ten days pass). */
 M.payday = function (D, t) {
   const p = D.settings.pay || {}, c = M.cycle(D, t); if (!c.real) return null; const from = (D.settings.pots || {}).from || '', seen = D.settings.paySeen || '';
-  const near = p.amt > 0 ? M.list(D).find(x => x.f === 'in' && !x.x && x.ac === (((D.settings.pots || {}).split || [])[0] || {}).ac && x.d >= addD(c.pay, -4) && x.d <= t && (x.a >= p.amt * .5 || M.isPay(x))) || null : null;
+  const near = p.amt > 0 ? M.payIn(M.list(D).filter(x => x.f === 'in' && !x.x && !(x.pay && x.pay !== c.nom) && x.ac === (((D.settings.pots || {}).split || [])[0] || {}).ac && x.d >= addD(c.pay, -4) && x.d <= t && (x.a >= p.amt * .5 || M.isPay(x)))) : null;
   return {last: c.pay, next: c.end, days: gap(t, c.end), amt: +p.amt || 0, landed: near, open: seen < c.pay && from <= c.pay && gap(c.pay, t) <= 10 && ((D.settings.pots || {}).split || []).length > 1};
 };
 /* The entries that fill every account on payday: pay lands in the first account, then one move for each line of the split. */
@@ -141,22 +142,32 @@ M.trail = function (D, t) {
 /* ---------- bills ---------- */
 /* Bills still to come between two days. A bill counts as paid when an entry from the same account, for about the same amount, sits within 4 days of it. */
 /* An entry made with Paid knows its bill and the day it stands for, whatever becomes of its date, amount or account. */
-M.paidBy = (l, b, d) => l.find(x => x.bill === b.id && Math.abs(gap(x.due || x.d, d)) <= 14);
+const sameBill = (x, b) => (x.w || '').trim().toLowerCase() === (b.name || '').trim().toLowerCase() || Math.abs(x.a - b.amt) <= b.amt * .02 + .005;      // a number that was given away again does not make a new bill paid
+M.paidBy = (l, b, d) => l.find(x => { if (x.bill !== b.id || !sameBill(x, b)) return false; const e = x.due || x.d, n = Math.abs(gap(e, d)); return n <= 4 || n <= 14 && e.slice(0, 7) === d.slice(0, 7); });
+/* One payment written down twice: a bill marked Paid (or a pay shared out) that also came in from the bank mail or from a second device that was offline.
+   x knows its bill or its payday, y is the other one. Only he can say whether it was really one payment. */
+M.twice = function (D, t) {
+  const L = M.list(D), out = [], used = {}, bill = w => D.settings.bills.some(b => M.placeKey(b.name) === M.placeKey(w)), same = (a, b) => M.placeKey(a) === M.placeKey(b);
+  L.filter(x => (x.bill || x.pay) && !x.x).forEach(x => { if (used[x.id]) return; const day = x.due || x.pay, y = L.find(q => q.id !== x.id && !used[q.id] && !q.own && !q.x && q.f === x.f && q.ac === x.ac && gap(q.d, t) <= 21 && q.d <= t
+      && (q.bill ? q.bill === x.bill && q.due === x.due : !x.bill || same(q.w, x.w) || !bill(q.w)) && (!q.pay || q.pay === x.pay) && !((q.bill || q.pay) && (q.t || 0) < (x.t || 0))
+      && Math.abs(q.a - x.a) <= (x.bill ? x.a * .02 : 0) + .005 && Math.min(Math.abs(gap(q.d, day)), Math.abs(gap(q.d, x.d))) <= 4); if (y) { used[x.id] = used[y.id] = 1; out.push({x, y}); } });
+  return out;
+};
 M.due = function (D, from, to) {
   const used = {}, out = [], all = M.list(D).filter(spent), skip = D.settings.billDone || {}, want = [];
   D.settings.bills.forEach(b => { if (!(b.day >= 1)) return; const d = dt(from), y = d.getFullYear(), m = d.getMonth(); for (let i = -1; i < 26; i++) { const s = inMonth(y, m + i, b.day); if (s > to) break; if (s < from || (b.from && s < b.from)) continue; want.push({b, d: s}); } });
-  all.forEach(x => { if (x.bill) used[x.id] = 1; });
+  all.forEach(x => { if (x.bill && D.settings.bills.some(b => b.id === x.bill)) used[x.id] = 1; });
   want.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).forEach(w => {
     if (M.paidBy(all, w.b, w.d)) return;
     if (skip[w.b.id] && skip[w.b.id] >= w.d) return;
-    const hit = all.filter(x => !used[x.id] && (x.ac === w.b.ac || x.w === w.b.name) && Math.abs(x.a - w.b.amt) <= Math.max(.02, w.b.amt * .02) && Math.abs(gap(x.d, w.d)) <= 4).sort((a, b) => Math.abs(gap(a.d, w.d)) - Math.abs(gap(b.d, w.d)))[0];
+    const hit = all.filter(x => !used[x.id] && (x.ac === w.b.ac || x.w === w.b.name) && Math.abs(x.a - w.b.amt) <= Math.max(.02, w.b.amt * .02) && Math.abs(gap(x.due || x.d, w.d)) <= 4).sort((a, b) => Math.abs(gap(a.due || a.d, w.d)) - Math.abs(gap(b.due || b.d, w.d)))[0];
     if (hit) { used[hit.id] = 1; return; } out.push(w);
   });
   return out;
 };
 /* Bills whose day has passed since the balance was last typed, with nothing recorded for them. They make the balance look too high. */
 M.missed = function (D, t) { const y = addD(t, -1), w = M.due(D, addD(t, -40), y); return w.filter(x => { const a = M.acct(D, x.b.ac); return a && a.balAt && x.d > a.balAt; }); };
-M.billEntry = (D, w, now) => ({a: w.b.amt, w: w.b.name, c: /\brent\b/i.test(w.b.name) && !/advantage|builder|report/i.test(w.b.name) ? 'housing' : 'bills', f: 'out', x: false, ac: w.b.ac, d: w.d, t: now, u: now, bill: w.b.id, due: w.d});
+M.billEntry = (D, w, now) => ({id: 'due-' + w.b.id + '-' + w.d, a: w.b.amt, w: w.b.name, c: /\brent\b/i.test(w.b.name) && !/advantage|builder|report/i.test(w.b.name) ? 'housing' : 'bills', f: 'out', x: false, ac: w.b.ac, d: w.d, t: now, u: now, bill: w.b.id, due: w.d});
 /* The bills account day by day until payday, and the lowest it gets. */
 M.look = function (D, t) { const c = M.billCheck(D, t); let v = c.have, low = {v, d: t}; const steps = [{d: t, v}]; if (c.ac) c.list.filter(x => x.b.ac === c.ac.id).forEach(x => { v = r2(v - x.b.amt); steps.push({d: x.d, v, b: x.b}); if (v < low.v) low = {v, d: x.d}; }); return Object.assign(c, {steps, low}); };
 M.billCheck = function (D, t) { const c = M.cycle(D, t), to = addD(c.end, -1), list = M.due(D, t, to), ac = D.settings.accounts[0], need = r2(list.reduce((s, x) => s + (ac && x.b.ac === ac.id ? x.b.amt : 0), 0)), have = ac ? M.bal(D, ac.id) : 0; return {list, need, have, spare: r2(have - need), ac, to}; };
@@ -328,10 +339,11 @@ function readDay(s, t) {                    // -> [day, text without it]
   if ((m = s.match(/\b(day before yesterday)\b/i))) return [addD(t, -2), cut(m)];
   if ((m = s.match(/\b(yesterday|yday|last night)\b/i))) return [addD(t, -1), cut(m)];
   if ((m = s.match(/\b(\d{1,2}|a|two|three) (day|week)s? ago\b/i))) { const n = {a: 1, two: 2, three: 3}[m[1].toLowerCase()] || +m[1]; return [addD(t, -n * (/week/i.test(m[2]) ? 7 : 1)), cut(m)]; }
-  if ((m = s.match(/\b(?:on )?(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?\b(?!\.\d)/i)) && +m[2] >= 1 && +m[2] <= 31) return [past(MON.indexOf(m[1].slice(0, 3).toLowerCase()), +m[2], t), cut(m)];
-  if ((m = s.match(/\b(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\b/i)) && +m[1] >= 1 && +m[1] <= 31) return [past(MON.indexOf(m[2].slice(0, 3).toLowerCase()), +m[1], t), cut(m)];
+  { const q = s.match(/^(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]* (\d{1,2})\b(?!\.\d)/i); if (q && +q[1] >= 1 && +q[1] <= 31) { const mo = MON.indexOf(q[2].slice(0, 3).toLowerCase()), y = +t.slice(0, 4); if (inMonth(y, mo, +q[3]) > t && inMonth(y, mo, +q[1]) <= t) return [inMonth(y, mo, +q[1]), s.slice(q[1].length).replace(/^ [a-z]+ /i, '')]; } }
+  if ((m = s.match(/\b(?:on )?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? (\d{1,2})(?:st|nd|rd|th)?\b(?!\.\d)/i)) && +m[2] >= 1 && +m[2] <= 31) return [past(MON.indexOf(m[1].slice(0, 3).toLowerCase()), +m[2], t), cut(m)];
+  if ((m = s.match(/(?<![\d.,])\b(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i)) && +m[1] >= 1 && +m[1] <= 31) return [past(MON.indexOf(m[2].slice(0, 3).toLowerCase()), +m[1], t), cut(m)];
   if ((m = s.match(/\bon the (\d{1,2})(?:st|nd|rd|th)?\b/i)) && +m[1] >= 1 && +m[1] <= 31) { const d = dt(t); let q = inMonth(d.getFullYear(), d.getMonth(), +m[1]); if (q > t) q = inMonth(d.getFullYear(), d.getMonth() - 1, +m[1]); return [q, cut(m)]; }
-  if ((m = s.match(/(?:\b(?:on|last) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b|\b(sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)(?:day|nesday|sday|rsday|urday)?$)/i))) { const w = DOW.indexOf((m[1] || m[2]).slice(0, 3).toLowerCase()), now = dt(t).getDay(); let b = (now - w + 7) % 7; if (!b && /last/i.test(m[0])) b = 7; return [addD(t, -b), cut(m)]; }
+  if ((m = s.match(/(?:\b(?:on|last) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b|\b(sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)(?:day|nesday|sday|rsday|urday)?$|^(sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)(?:day|nesday|sday|rsday|urday)?(?= \$?\d))/i))) { const w = DOW.indexOf((m[1] || m[2] || m[3]).slice(0, 3).toLowerCase()), now = dt(t).getDay(); let b = (now - w + 7) % 7; if (!b && /last/i.test(m[0])) b = 7; return [addD(t, -b), cut(m)]; }
   if ((m = s.match(/\b(\d{1,2})\/(\d{1,2})\b(?!\/)/)) && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return [past(+m[1] - 1, +m[2], t), cut(m)];
   return [null, s];
 }
@@ -342,21 +354,21 @@ function readAcct(D, s, lead) {              // an account named after "from", "
   for (const [n, id] of tries) { const m = s.match(new RegExp('\\b(?:' + lead + ') (?:my |the )?' + esc(n) + '(?: account)?(?=$|[\\s,.])', 'i')); if (m) return [id, (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim()]; }
   return [null, s];
 }
-const cents = s => String(s || '').replace(/(^|[^\d.,])(\d+),(\d\d)(?![\d.,])/g, '$1$2.$3').replace(/(^|[^\d.])\.(?=\d)/g, '$10.');
+const cents = s => String(s || '').replace(/(^|[^\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d\d)(?!\d|[.,]\d)/g, (m, p, a, c) => p + a.replace(/\./g, '') + '.' + c).replace(/(^|[^\d.\p{L}])\.(?=\d)/gu, '$10.');
 M.parse = function (D, text, t) {
   let s = cents(text).replace(/[‘’]/g, "'").replace(/[\u2212\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim(); if (!s) return null;
   let day, f = 'out', x = false, ac = null, o = null; const held = [];
   const hold = re => { s = s.replace(re, m => { held.push(m); return '\u0001' + String.fromCharCode(65 + held.length - 1) + '\u0001'; }); }; hold(/\b7[- \/]?(eleven|11)\b/i); hold(/\b5 guys\b/i); hold(/\bcar2go\b|\b407 etr\b|\bfit4less\b|\bbet365\b/i);
   [day, s] = readDay(s, t);
   if (/^\+/.test(s)) { f = 'in'; s = s.slice(1).trim(); }
-  const N = [...s.matchAll(/(-?)(\$ ?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\d\p{L}])( ?(?:\$|bucks|dollars|cad)\b)?/giu)].filter(m => !/[\p{L}\d]/u.test(s[m.index - 1] || ''));
+  const N = [...s.matchAll(/(-?)(\$ ?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\d\p{L}])( ?(?:\$|(?:bucks|dollars|cad)\b))?/giu)].filter(m => !/[\p{L}\d]/u.test(s[m.index - 1] || ''));
   if (!N.length) return {ok: false, a: null, w: M.titleCase(s.replace(/\u0001(.)\u0001/g, (_, c) => held[c.charCodeAt(0) - 65])), d: day || t, dated: !!day};
   const m = N.find(q => q[2] || q[5]) || N.find(q => q[4]) || (N.length > 1 && N[0].index > 0 ? N[N.length - 1] : N[0]), a = num(m[3] + (m[4] || ''));
   s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
   if (/\b(moved?|transfer(?:r?ed)?|put|top(?:ped)? up|paid off|pay off)\b/i.test(s) || /^(?:to|from) /i.test(s)) { let q, to, fr; [to, q] = readAcct(D, s, 'to|into|in|up|off'); [fr, q] = readAcct(D, q, 'from'); if (to) { x = true; f = 'out'; o = to; ac = fr && fr !== to ? fr : (D.settings.accounts.find(z => z.id !== to) || {}).id || null; s = ''; } }
   if (!x) {
-    const inn = /\b(got paid|paid me|pay ?che(?:ck|que)|pay ?day|salary|commission|bonus|income|refund(?:ed)?|deposit(?:ed)?|received|recieved|got|came in|cash ?back|tax return)\b/i; if (inn.test(s) || /^pay$/i.test(s)) f = 'in';
-    [ac, s] = readAcct(D, s, 'from|with|on|using|via|into|to'); s = s.replace(/^(?:i )?(?:just )?(?:spent|paid|bought|buy|got|received|recieved)\b ?/i, '').replace(/^(?:for|at|on|in|from|to|a|an|the) (?=\S)/i, '').replace(/ (?:for|at|on|in|from|to|with)$/i, '').replace(/^(?:for|at|on|in|from|to) (?=\S)/i, '');
+    const inn = /\b(sent me|gave me|got paid|paid me|pay ?che(?:ck|que)|pay ?day|salary|commission|bonus|income|refund(?:ed)?|deposit(?:ed)?|received|recieved|got|came in|cash ?back|tax return)\b/i; if (inn.test(s) || /^pay$/i.test(s)) f = 'in';
+    [ac, s] = readAcct(D, s, 'from|with|on|using|via|into|to'); if (/\be-?transfer from \S/i.test(s)) f = 'in'; s = s.replace(/^(?:i )?(?:just )?(?:spent|paid|bought|buy|got|received|recieved)\b ?/i, '').replace(/^(?:for|at|on|in|from|to|a|an|the) (?=\S)/i, '').replace(/ (?:for|at|on|in|from|to|with)$/i, '').replace(/^(?:for|at|on|in|from|to) (?=\S)/i, '');
   }
   s = s.replace(/\u0001(.)\u0001/g, (_, c) => held[c.charCodeAt(0) - 65]).replace(/^(?:sq|tst|sp|pos) ?\*+ ?/i, '').replace(/(\p{L}{2,}) ?\*+ ?\S.*$/u, '$1').replace(/ #\d+$/, '').replace(/^[\s,.;:*-]+|[\s,;:*-]+$/g, '');
   let w = NICK[s.toLowerCase()] || ''; if (!w && s) { const l = s.toLowerCase(), known = M.list(D).find(q => !q.x && (q.w || '').toLowerCase() === l) || (l.length > 2 ? M.list(D).find(q => !q.x && (q.w || '').toLowerCase().startsWith(l)) : null); w = known ? known.w : /^[A-Za-z]{2,3}$/.test(s) && !/[aeiouy]/i.test(s) ? s.toUpperCase() : s === l || s === s.toUpperCase() ? M.titleCase(l) : s; }
@@ -369,7 +381,7 @@ M.parseMany = function (D, text, t) {
   cents(text).split('\n').forEach(raw => {
     let line = raw.trim(), own = null; if (!line) return; const h = line.match(/^([^:]{3,24}):\s*(.*)$/), head = readDay(h ? h[1] : line, t);
     if (head[0] && !head[1].replace(/[\s,.-]/g, '')) { day = head[0]; if (!h || !h[2]) return; line = h[2]; }
-    line.split(/;|,(?!\d{3}(?:\D|$))| and (?=\$?\d)/i).map(q => q.trim()).filter(Boolean).forEach(q => { const p = M.parse(D, q, t); if (!p) return; if (p.dated) own = p.d; else p.d = own || day || p.d; p.line = q; out.push(p); });
+    line.split(/;|,(?!\d{3}(?:\D|$))| and (?=\$?\d)|(?<=(?<!\bfor )(?<![\d.])\$?\d+(?:\.\d\d)?) and (?=.*\d)/i).map(q => q.trim()).filter(Boolean).forEach(q => { const p = M.parse(D, q, t); if (!p) return; if (p.dated) own = p.d; else p.d = own || day || p.d; p.line = q; out.push(p); });
   }); return out;
 };
 
@@ -377,7 +389,7 @@ M.parseMany = function (D, text, t) {
 const NOISE = /^(purchase|pre-?authori[sz]ed.*|pending|posted|completed|processing|interac purchase|debit|credit|visa|mastercard|contactless.*|activity|transactions?|recent( activity| transactions)?|all accounts?|view (all|more)|see (all|more)|show more|search|filter|details|balance|available.*|statement.*|current balance.*|home|move|menu|more|back|done|today's date|cad|description|date|amount|withdrawals?|deposits?|card purchase|in[- ]store|online|\d{1,2}:\d\d( ?[ap]m)?|[·•.,\-–—|>]+)$/i;
 const DAYS = /^(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*,? )/i;
 const readDate = function (s, t) {          // a line or cell that is only a date
-  let q = s.trim().replace(DAYS, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim(), m; if (!q) return null;
+  let q = s.trim().replace(/^(20\d\d-\d\d-\d\d)[T ]\d\d:\d\d.*$/, '$1').replace(DAYS, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim(), m; if (!q) return null;
   if ((m = q.match(/^(20\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})$/))) return ok(+m[1], +m[2], +m[3]); if ((m = q.match(/^(20\d\d)(\d\d)(\d\d)$/))) return ok(+m[1], +m[2], +m[3]);
   if ((m = q.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d\d|\d\d)$/))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return +m[1] > 12 || readDate.dayFirst ? ok(y, +m[2], +m[1]) : ok(y, +m[1], +m[2]); }
   if ((m = q.match(/^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?: (20\d\d))?$/i)) || (m = q.match(/^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:[ -](20\d\d|\d\d))?$/i))) { const w = isNaN(+m[1]) ? [m[1], +m[2]] : [m[2], +m[1]], mo = MON.indexOf(w[0].slice(0, 3).toLowerCase()); if (mo < 0) return null; if (m[3]) return ok(+m[3] < 100 ? 2000 + +m[3] : +m[3], mo + 1, w[1]); return w[1] >= 1 && w[1] <= 31 ? past(mo, w[1], t) : null; }
@@ -391,37 +403,42 @@ const INN = /\b(payroll|salary|direct deposit|deposit|e-?transfer (from|received
 const BRAND = [[/^uber ?\*? ?eats|ubereats/i, 'Uber Eats'], [/^uber\b/i, 'Uber'], [/^lyft\b/i, 'Lyft'], [/^tim hortons|^tims\b/i, 'Tim Hortons'], [/^mcdonald/i, "McDonald's"], [/^starbucks/i, 'Starbucks'], [/^(amzn|amazon)(?!.*prime)/i, 'Amazon'], [/^amazon.*prime|^prime ?video/i, 'Amazon Prime'], [/^doordash|^dd ?\*/i, 'DoorDash'], [/^skip ?the ?dishes/i, 'SkipTheDishes'], [/^costco gas/i, 'Costco Gas'], [/^costco/i, 'Costco'], [/^wal-?mart/i, 'Walmart'], [/^7.?eleven/i, '7-Eleven'], [/^shell\b/i, 'Shell'], [/^esso\b/i, 'Esso'], [/^petro.?can/i, 'Petro-Canada'], [/^chevron/i, 'Chevron'], [/^dollarama/i, 'Dollarama'], [/^canadian tire/i, 'Canadian Tire'], [/^shoppers drug/i, 'Shoppers Drug Mart'], [/^real cdn|^superstore/i, 'Superstore'], [/^apple\.com/i, 'Apple'], [/^netflix/i, 'Netflix'], [/^spotify/i, 'Spotify'], [/^nayax/i, 'Nayax'], [/^payroll/i, 'Pay']];
 const nameOf = (D, raw) => { let w = String(raw || '').replace(/\s+/g, ' ').trim().replace(ETR, '').replace(/^(contactless\s+)?(interac|pos|visa debit|debit|point of sale)( retail)? purchase\s*(-\s*)?(\d+\s*)?(-\s*)?/i, '').replace(/^(?:sq|tst|sp|pos) ?\*+ ?/i, '').replace(/(\p{L}{2,}) ?\*+ ?\S.*$/u, '$1').replace(/\s+#?\d{3,}.*$/, '').replace(/ #\d+$/, '').trim() || 'Purchase'; const b = BRAND.find(q => q[0].test(w)); if (b) w = b[1]; const l = w.toLowerCase(), k = M.placeKey(w), h = M.list(D).find(x => !x.x && k && (M.placeKey(x.w) === k || (k.length > 4 && M.placeKey(x.w).startsWith(k + ' ')))); return NICK[l] || (h ? h.w : w === w.toUpperCase() || w === l ? M.titleCase(l) : w); };
 function cells(line, sep) { const out = []; let c = '', q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; } else if (ch === '"') q = true; else if (ch === sep) { out.push(c.trim()); c = ''; } else c += ch; } out.push(c.trim()); return out; }
+const isNum = c => /^\(?[+\-\u2212\u2013]? ?\$? ?[+\-\u2212\u2013]?\d[\d, \u00a0]*([.,]\d{1,2})?[)\-\u2212\u2013]?$/.test(c) && !/^\d{7,}$/.test(c);
 function table(text) {                      // rows of a CSV, or null when it is not one
-  const L = text.split(/\r?\n/).filter(l => l.trim()); let best = null; for (const sep of [',', '\t', ';', '|']) { const R = L.map(l => cells(l, sep)), n = R.filter(r => r.length >= 3 && r.some(c => readDate(c, '2100-01-01')) && r.some(c => /^-?\$?[\d,]+(\.\d{1,2})?$/.test(c) && /\d/.test(c))).length; if (n && (!best || n > best.n)) best = {n, R}; }
+  const L = text.split(/\r?\n/).filter(l => l.trim()); let best = null; for (const sep of ['\t', ';', '|', ',']) { if (sep === ',' && /(?:^|\n)[^"\n]*[a-z]{3,9}\.? \d{1,2}, 20\d\d/i.test(text)) continue; const R = L.map(l => cells(l, sep)), n = R.filter(r => r.length >= 3 && r.some(c => readDate(c, '2100-01-01')) && r.some(isNum)).length; if (n && (!best || n > best.n)) best = {n, R}; }
   if (!best || best.n < Math.max(1, L.length * .4)) return null; const first = best.R.findIndex(r => r.some(c => readDate(c, '2100-01-01'))); return {head: first > 0 ? best.R[first - 1].map(c => c.toLowerCase()) : null, rows: best.R.slice(first).filter(r => r.some(c => readDate(c, '2100-01-01')))};
 }
 /* Returns possible entries, newest wording kept simple. Nothing is saved here: he ticks what is right. */
 M.readBank = function (D, text, t) {
   const out = [], T = table(text), add = (d, name, v, s) => { const inn = s > 0 || (s === 0 && INN.test(name)), move = MOVE.test(name), w = nameOf(D, name), g = M.guess(D, w); if (v > 0) out.push({ok: true, a: v, w, d: d > t ? t : d, f: inn ? 'in' : 'out', x: false, move, c: inn ? 'income' : g.c, ac: inn ? (D.settings.accounts[0] || {}).id || null : g.ac, how: g.how, line: name, dated: true}); };
   if (T) {
-    const n = Math.max(...T.rows.map(r => r.length)), col = i => T.rows.map(r => r[i] || ''), H = T.head || [], isNum = c => /^\(?-?\$?[\d,]+(\.\d{1,2})?\)?$/.test(c) && /\d/.test(c) && !/^\d{7,}$/.test(c), dates = [], nums = [];
+    const n = Math.max(...T.rows.map(r => r.length)), col = i => T.rows.map(r => r[i] || ''), H = T.head || [], dates = [], nums = [];
     readDate.dayFirst = false; for (let i = 0; i < n; i++) if (col(i).filter(c => { const m = c.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}$/); return m && +m[1] > 12; }).length) readDate.dayFirst = true;
+    if (!readDate.dayFirst) { const all = () => T.rows.map(r => r.map(c => /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(c) ? readDate(c, t) : null).find(Boolean)).filter(Boolean), late = all().some(d => d > t); if (late) { readDate.dayFirst = true; if (all().some(d => d > t)) readDate.dayFirst = false; } }
     for (let i = 0; i < n; i++) { const c = col(i), full = c.filter(Boolean); if (full.length && full.filter(q => readDate(q, t)).length >= full.length * .6) dates.push(i); else if (full.length && full.filter(isNum).length >= full.length * .85 && !/bal|card|account|cheque|check|ref|solde/.test(H[i] || '')) nums.push(i); }
     const cents = nums.filter(i => col(i).some(c => /\.\d/.test(c))); if (cents.length && cents.length < nums.length) nums.splice(0, nums.length, ...cents);
-    const di = dates[0], hit = re => nums.find(i => re.test(H[i] || '')); let deb = hit(/debit|withdraw|money out|paid out|retrait/), cre = hit(/credit|deposit|money in|paid in|d[ée]p[oô]t/), one = hit(/amount|montant|cad|value/);
-    if (deb == null && cre == null && one == null) { const pair = nums.length > 1 && T.rows.every(r => !(r[nums[0]] && r[nums[1]] && num(r[nums[0]]) && num(r[nums[1]]))); if (pair) { deb = nums[0]; cre = nums[1]; } else one = nums[0]; }
+    const di = dates[0], hit = re => nums.find(i => re.test(H[i] || '')); const gapAt = !T.head && nums.length ? nums[0] - 1 : -1; let deb = hit(/debit|withdraw|money out|paid out|retrait/), cre = hit(/credit|deposit|money in|paid in|d[ée]p[oô]t/), one = hit(/amount|montant|cad|value/);
+    if (gapAt > 1 && col(gapAt).every(c => !c) && col(nums[0]).every(c => !/^[-(]/.test(c)) && nums.length > 1) { cre = nums[0]; deb = gapAt; } else if (deb == null && cre == null && one == null) { const pair = nums.length > 1 && T.rows.every(r => !(r[nums[0]] && r[nums[1]] && num(r[nums[0]]) && num(r[nums[1]]))); if (pair) { deb = nums[0]; cre = nums[1]; } else one = nums[0]; }
     const words = []; for (let i = 0; i < n; i++) if (!dates.includes(i) && !nums.includes(i) && !/bal|card|account|cheque|check|ref|status|type|categ/.test(H[i] || '') && col(i).some(c => /[a-z]{2}/i.test(c))) words.push(i); const named = words.filter(i => /desc|merchant|payee|name|details|memo/.test(H[i] || '')), W = named.length ? named : words.slice(0, 2);
-    const neg = one != null ? col(one).filter(c => /^[-(]/.test(c)).length : 0, flip = one != null && neg >= T.rows.length / 2 ? 1 : -1;
-    T.rows.forEach(r => { const d = readDate(r[di] || '', t); if (!d) return; const name = W.map(i => r[i]).filter(Boolean).join(' '); if (deb != null || cre != null) { const a = num(r[deb] || ''), b = num(r[cre] || ''); if (a) add(d, name, Math.abs(a), -1); else if (b) add(d, name, Math.abs(b), 1); } else { const raw = (r[one] || '').replace(/^\((.*)\)$/, '-$1'), v = num(raw); if (v) add(d, name, Math.abs(v), v * flip > 0 ? 1 : -1); } });
+    const word = Array.from({length: n}, (_, i) => i).find(i => { const c = col(i).filter(Boolean); return c.length && c.every(q => /^(debit|credit|dr|cr)$/i.test(q)); }), neg = one != null ? col(one).filter(c => /^[-(\u2212\u2013]|\d-$/.test(c)).length : 0, flip = one != null && (neg >= T.rows.length / 2 || col(one).some(c => /^\+/.test(c))) ? 1 : -1;
+    T.rows.forEach(r => { const d = readDate(r[di] || '', t); if (!d) return; const name = W.map(i => r[i]).filter(Boolean).join(' '); if (deb != null || cre != null) { const a = num(r[deb] || ''), b = num(r[cre] || ''); if (a) add(d, name, Math.abs(a), -1); else if (b) add(d, name, Math.abs(b), 1); } else { const raw = (r[one] || '').replace(/[\u2212\u2013]/g, '-').replace(/^\((.*)\)$/, '-$1').replace(/^(.*\d)-$/, '-$1'), v = num(raw); if (v) add(d, name, Math.abs(v), word != null && r[word] ? (/^c/i.test(r[word]) ? 1 : -1) : v * flip > 0 ? 1 : -1); } });
     readDate.dayFirst = false; return out;
   }
-  let day = t, name = null; const L = String(text || '').replace(/\u00a0/g, ' ').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let day = t, names = [], amts = []; const seen = [], L = String(text || '').replace(/\u00a0/g, ' ').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const tailDate = s => { const m = s.match(/^(.*?)[\s·•,|-]+((?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*,? )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:,? 20\d\d)?|20\d\d-\d\d-\d\d|today|yesterday)$/i), d = m && readDate(m[2], t); return d ? [m[1].trim(), d] : [s, null]; };
-  L.forEach(l => { const d = readDate(l, t); if (d) { day = d; if (name && name.wait) { add(d, name.w, name.v, name.s); name = null; } return; } const only = readAmt(l); if (only) { if (name && !name.wait) { add(name.d || day, name.w, only.v, only.s); name = null; } return; } if (NOISE.test(l)) return;
-    const m = l.match(/^(.*?\S)\s+([+\-−–]? ?(?:CA)?\$? ?[+\-−–]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d\d-?(?: ?(?:CAD|CR|DR))?)$/i); if (m) { const a = readAmt(m[2]), hd = m[1].match(/^((?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*,? )?(?:[a-z]{3,9}\.? \d{1,2}(?:,? 20\d\d)?|\d{1,2}[ -][a-z]{3}(?:[ -]20\d\d)?|20\d\d-\d\d-\d\d|\d{1,2}\/\d{1,2}\/\d{2,4}))\s+(.*)$/i), dd = hd && readDate(hd[1], t), td = tailDate(dd ? hd[2] : m[1]); if (a) { add(dd || td[1] || day, td[0], a.v, a.s); name = null; return; } }
-    const td = tailDate(l); if (!/[a-z]{2}/i.test(td[0])) return; if (!name) name = {w: td[0], d: td[1]}; else if (td[1] && !name.d) name.d = td[1]; });
+  /* Apple's text reader sometimes gives a wide list as all the names and then all the amounts. As many of one as of the other belong together in order. Two and two is more often a name with its category, and an amount with the balance. */
+  const flush = () => { const N = names, A = amts; names = []; amts = []; if (!N.length || !A.length) { names = N; return; } if (N.length === A.length && (A.length > 2 || A.length === 2 && A.every(q => q.s < 0))) N.forEach((q, i) => add(q.d || q.day, q.w, A[i].v, A[i].s)); else { add(N[0].d || A[0].day, N[0].w, A[0].v, A[0].s); if (N.length > 1 && A.length > 2) out.lost = (out.lost || 0) + A.length - 1; } };
+  L.forEach(l => { const d = readDate(l, t); if (d) { if (amts.length) flush(); day = d; seen.push(d); return; } const only = readAmt(l); if (only) { if (names.length) amts.push(Object.assign(only, {day})); return; } if (NOISE.test(l)) return; if (amts.length) flush();
+    const m = l.match(/^(.*?\S)\s+([+\-−–]? ?(?:CA)?\$? ?[+\-−–]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d\d-?(?: ?(?:CAD|CR|DR))?)$/i); if (m) { const two = m[1].match(/^(.*?\S)\s+([+\-\u2212\u2013]? ?\$? ?[+\-\u2212\u2013]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d\d)$/); if (two) { m[1] = two[1]; m[2] = two[2]; } const a = readAmt(m[2]), hd = m[1].match(/^((?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*,? )?(?:[a-z]{3,9}\.? \d{1,2}(?:,? 20\d\d)?|\d{1,2}[ -][a-z]{3}(?:[ -]20\d\d)?|20\d\d-\d\d-\d\d|\d{1,2}\/\d{1,2}\/\d{2,4}))\s+(.*)$/i), dd = hd && readDate(hd[1], t), td = tailDate(dd ? hd[2] : m[1]); if (a) { add(dd || td[1] || day, td[0], a.v, a.s); names = []; return; } }
+    const td = tailDate(l); if (!/[a-z]{2}/i.test(td[0])) return; if (names.length && td[1] && !names[names.length - 1].d && !td[0]) names[names.length - 1].d = td[1]; else { if (names.length && td[1] && !names[0].d) names[0].d = td[1]; names.push({w: td[0], d: td[1], day}); } }); flush();
+  if (L.length && !readDate(L[0], t) && readDate(L[L.length - 1], t) && seen.length === out.length) out.forEach((x, i) => { x.d = seen[i] > t ? t : seen[i]; });
   return out;
 };
 /* One box for everything: his own short lines, or a paste from the bank. Things already written down come back marked. */
 M.readAny = function (D, text, t) {
-  const raw = String(text || ''), typed = M.parseMany(D, raw, t), lines = raw.split('\n').filter(l => l.trim()).length, bank = lines > 1 || /[,;\t|].*[,;\t|]/.test(raw) ? M.readBank(D, raw, t) : [], good = typed.filter(x => x.ok).length, isBank = bank.length > 0 && (table(raw) !== null || bank.length > good || (typed.length > good && bank.length >= good) || /\$\s?\d+\.\d\d\s*$/m.test(raw) && /^\s*[-+−]?\s?\$?\d+[.,]\d\d\s*(cad)?\s*$/im.test(raw)), L = isBank ? bank : typed, used = {}, all = M.list(D);
-  L.forEach(x => { if (!x.ok) return; const hit = all.filter(q => !used[q.id] && Math.abs(q.a - x.a) < .005 && (q.f === 'in') === (x.f === 'in') && (isBank ? Math.abs(gap(q.d, x.d)) <= 4 : q.d === x.d && M.placeKey(q.w) === M.placeKey(x.w))).sort((a, b) => Math.abs(gap(a.d, x.d)) - Math.abs(gap(b.d, x.d)))[0]; if (hit) { used[hit.id] = 1; x.dup = hit; } });
-  return {bank: isBank, list: L};
+  const raw = String(text || '').replace(/\u00a0/g, ' '), typed = M.parseMany(D, raw, t), lines = raw.split('\n').filter(l => l.trim()).length, bank = lines > 1 || /[,;\t|].*[,;\t|]/.test(raw) ? M.readBank(D, raw, t) : [], good = typed.filter(x => x.ok).length, isBank = bank.length > 0 && (table(raw) !== null || bank.length > good || (typed.length > good && bank.length >= good && typed.every(x => !x.ok || x.d === t || bank.some(b => b.d === x.d && Math.abs(b.a - x.a) < .005))) || /\$\s?\d+\.\d\d\s*$/m.test(raw) && /^\s*[-+−]?\s?\$?\d+[.,]\d\d\s*(cad)?\s*$/im.test(raw)), L = isBank ? bank : typed, used = {}, all = M.list(D);
+  const near = (q, x) => Math.min(...[q.d, q.due, q.pay].filter(Boolean).map(d => Math.abs(gap(d, x.d)))); [0, 1, 4].forEach(w => L.forEach(x => { if (!x.ok || x.dup) return; const hit = all.filter(q => !used[q.id] && Math.abs(q.a - x.a) < .005 && (q.f === 'in') === (x.f === 'in') && (isBank ? near(q, x) <= w : q.d === x.d && M.placeKey(q.w) === M.placeKey(x.w))).sort((a, b) => near(a, x) - near(b, x))[0]; if (hit) { used[hit.id] = 1; x.dup = hit; } }));
+  return {bank: isBank, list: L, lost: isBank && bank.lost || 0};
 };
 
 /* ---------- search ---------- */
@@ -434,4 +451,4 @@ M.find = function (D, o) {
 
 root.MT = M; if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
-/* version 20261229a */
+/* version 20261229b */

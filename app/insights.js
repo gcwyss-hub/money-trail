@@ -175,7 +175,7 @@ const allLaps = () => U.open(() => {
 const than = (d, after) => [h('span.in-diff.' + (d < 0 ? 'good' : 'warn'), U.icon(d < 0 ? 'down' : 'up'), money(Math.abs(d)), d < 0 ? ' less' : ' more'), after];
 function total(v) {
   const {sum, l, same, n} = v, word = lapWord(v);
-  if (!sum.n) return h('div.in-sum', h('h2.in-say', {text: l.now ? 'Nothing written down yet this ' + word + '.' : 'Nothing written down for these days.'}), l.now && v.laps[1] && U.link('Look at the last one', () => openLap(v.laps[1])));
+  if (!sum.n) return h('div.in-sum', h('h2.in-say', {text: l.now ? 'No everyday spending written down yet this ' + word + '.' : 'Nothing written down for these days.'}), l.now && v.laps[1] && U.link('Look at the last one', () => openLap(v.laps[1])));
   const d = same && M.r2(same.now.out - same.then.out), when = !same ? '' : l.now ? 'in the first ' + U.n(same.n, 'day') + ' of last ' + word + '.' : 'in the ' + word + ' before' + (same.n === l.days && same.n === v.old.l.days ? '.' : ', over the same ' + same.n + ' days.'), big = h('span.big.amt'); U.setBig(big, sum.out);
   return h('div.in-sum', h('button.in-total', {type: 'button', 'aria-label': U.cash(sum.out) + ' spent. See the purchases', onclick: () => door({from: l.start, to: l.last, cats: Object.keys(sum.cat), label: 'Everyday spending'})}, big),
     h('p.in-say', {text: 'spent ' + (l.now || v.me.open ? 'in ' + U.n(n, 'day') : 'in all') + ', rent and bills aside.'}), same && h('p.in-than', Math.abs(d) < 1 ? 'About the same as ' + when : than(d, ' than ' + when)),
@@ -323,4 +323,4 @@ U.screens.insights = {
 /* The picture is drawn for one width, so it is drawn again when the window gets another one. */
 addEventListener('resize', () => { if (U.view === 'insights' && S.D && Math.abs(doc.getElementById('main').clientWidth - st.width) > 1) U.draw(false); });
 })(window);
-/* version 20261229a */
+/* version 20261229b */

@@ -78,7 +78,7 @@ U.check = function () {
   const st = {open: '', says: {}, back: {}}, HOURS = 3 * 36e5;
   const right = a => a.balAt === U.today() && a.balT > Date.now() - HOURS && !M.basis(S.D, a.id).n;      // read from the data, so it survives a trip to the bank app
   const same = list => { list.forEach(a => { const {bal, balAt, balT} = a; st.back[a.id] = () => S.set(q => { const z = q.accounts.find(y => y.id === a.id); if (z) Object.assign(z, {bal, balAt, balT}); }); });
-    S.set(q => list.forEach(a => { const z = q.accounts.find(y => y.id === a.id); Object.assign(z, {bal: M.bal(S.D, a.id), balAt: U.today(), balT: Date.now()}); })); st.open = ''; U.redraw(); };
+    S.set(q => list.forEach(a => { const z = q.accounts.find(y => y.id === a.id); Object.assign(z, {bal: M.bal(S.D, a.id), balAt: U.today(), balT: S.now()}); })); st.open = ''; U.redraw(); };
   const line = a => {
     const done = right(a), open = st.open === a.id && !done, says = st.says[a.id] = st.says[a.id] || {text: '', spend: null}, back = st.back[a.id];
     return h('div.st-acct' + (done ? '.done' : ''), h('div.st-top',
@@ -198,7 +198,12 @@ function between(line, here) {
 /* ---------- catching up: the sheet ---------- */
 U.catchUp = function (given) {
   const t = U.today(), fresh = M.fresh(S.D, t), hueOf = memo(U.hueCat), keyOf = memo(M.placeKey);
-  const st = {text: typeof given === 'string' ? given : S.ui.catchUp || '', from: '', open: '', edit: {}, place: {}, all: false, fold: false, name: '', known: new Set()};
+  /* A draft from an earlier day keeps its days: its own day goes on top, today under it. */
+  function draft() {
+    const x = S.ui.catchUp || '', d = S.ui.catchUpDay; if (!x.trim() || !d || d >= t) return x; const on = q => U.date(q).replace('\u00a0', ' ');
+    const y = x.replace(/\b(yesterday|yday|last night)\b/gi, on(M.addD(d, -1))).replace(/\b(today|tonight|this morning|just now|now)\b/gi, on(d)); return M.readAny(S.D, x, d).bank ? y : on(d) + ':\n' + y.replace(/\s*$/, '\n') + on(t) + ':\n';
+  }
+  const st = {text: typeof given === 'string' ? given : draft(), from: '', open: '', edit: {}, place: {}, all: false, fold: false, name: '', known: new Set()};
   let got = {bank: false, list: []}, items = [], bills = [], wait = null, rows = {}, usual = null;
   const cats = (() => { const n = {}; Object.values(S.D.items).forEach(x => { if (M.spent(x)) n[x.c] = (n[x.c] || 0) + 1; }); return Object.keys(M.CATS).sort((a, b) => (n[b] || 0) - (n[a] || 0)); })();
 
@@ -207,7 +212,7 @@ U.catchUp = function (given) {
 
   /* ----- from lines to entries ----- */
   function item(x, key) {
-    const e = st.edit[key] || {}, from = x.how === 'bill' ? '' : st.from, w = e.w || x.w, k = keyOf(w), paid = x.move && isCard(acct(from)) && PAID.test(x.line), kind = e.kind || (x.x || x.move ? 'move' : x.f), it = {key, line: x.line, how: x.how, a: e.a === undefined ? x.a : e.a, w, d: e.d || x.d, f: kind === 'in' ? 'in' : 'out', x: kind === 'move', kind, why: ''};
+    const e = st.edit[key] || {}, from = x.how === 'bill' ? '' : st.from, w = e.w || x.w, k = keyOf(w), paid = x.move && isCard(acct(from)) && PAID.test(x.line), kind = e.kind || (x.x || x.move ? 'move' : x.f), it = {key, line: x.line, how: x.how, a: e.a === undefined ? x.a : e.a, w, d: e.d || x.d, f: kind === 'in' ? 'in' : 'out', x: kind === 'move', kind, why: '', bill: x.bill, due: x.due};
     if (it.x) { const p = x.x ? x : between(x.line, from); it.ac = e.ac || p.ac; it.o = e.o || p.o; it.c = 'move'; if (!e.w && it.o && acct(it.o)) it.w = isCard(acct(it.o)) ? 'Credit card payment' : 'Transfer to ' + acct(it.o).name; }
     else if (kind === 'in') { it.c = 'income'; it.ac = e.ac || from || (x.f === 'in' ? x.ac : first().id); }
     else { it.c = e.c || st.place[k] || (M.CATS[x.c] ? x.c : M.guess(S.D, w).c); it.ac = e.ac || from || (it.c === x.c ? x.ac : M.acFor(S.D, it.c, k)); }
@@ -220,7 +225,7 @@ U.catchUp = function (given) {
     bills = due.filter(b => !items.some(it => !it.x && it.f === 'out' && Math.abs(it.a - b.a) <= Math.max(.02, b.a * .02) && Math.abs(M.gap(it.d, b.d)) <= 4)).map(b => { const it = item(b, 'bill' + b.w + b.d), e = st.edit[it.key]; it.on = !!(e && e.on) && it.a > 0; return it; });
   }
   /* An entry for an earlier day counts as made at noon of that day. So on the day he typed a balance in the evening, it is taken as already in that figure. */
-  const entry = (it, i) => ({a: M.r2(it.a), w: it.w, c: it.c, d: it.d, f: it.f, x: it.x, ac: it.ac, t: (it.d === t ? Date.now() : M.dt(it.d).getTime()) + i, ...(it.x ? {o: it.o} : {})});
+  const entry = (it, i) => ({a: M.r2(it.a), w: it.w, c: it.c, d: it.d, f: it.f, x: it.x, ac: it.ac, t: (it.d === t ? S.now() : M.dt(it.d).getTime()) + i, ...(it.x ? {o: it.o} : {}), ...(it.bill && it.f === 'out' && !it.x ? {bill: it.bill, due: it.due} : {})});
   const ticked = () => items.concat(bills).filter(it => it.on);
 
   /* ----- one line of the list ----- */
@@ -249,7 +254,7 @@ U.catchUp = function (given) {
   const box = h('textarea', {rows: 4, 'aria-label': 'What you spent, one per line', placeholder: 'Type or paste. One per line, like\n14 tims\ndec 24: 32 doordash', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', autocomplete: 'off', 'data-first': U.wide(),
     oninput: () => { st.text = box.value; hint.replaceChildren(); grow(); help(); clearTimeout(wait); wait = setTimeout(update, 130); }, onpaste: () => setTimeout(() => took(), 0), onkeyup: () => help(), onclick: () => help(), onfocus: () => help(), onblur: () => setTimeout(help, 150), onkeydown: e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); update(); addAll(); } }});
   const grow = () => { box.style.height = 'auto'; box.style.height = Math.min(260, box.scrollHeight) + 'px'; };
-  function update() { clearTimeout(wait); got = st.text.trim() ? understand(st.text, t) : {bank: false, list: []}; if (st.text.length < 30000) S.setUI({catchUp: st.text}); paint(); }
+  function update() { clearTimeout(wait); got = st.text.trim() ? understand(st.text, t) : {bank: false, list: []}; if (st.text.length < 30000) S.setUI({catchUp: st.text, catchUpDay: t}); paint(); }
   /* After a paste the list matters, not the text: a long one folds away and the keys go down. */
   function took() { st.text = box.value; update(); st.fold = got.list.length > 4; if (st.fold) box.blur(); hint.replaceChildren(...(got.list.some(x => x.ok) ? [] : ['Nothing in there looks like a purchase with an amount.'])); compose(); paint(); }
   const take = (text, name) => { box.value = (box.value.trim() ? box.value.replace(/\s*$/, '\n') : '') + text.trim(); st.name = name || ''; took(); };
@@ -268,7 +273,7 @@ U.catchUp = function (given) {
   function help() {
     const l = here(), m = l.text.match(/^(\s*(?:[a-z]{3,9}\.? \d{1,2}:?|today:?|yesterday:?)?\s*[+$]?[\d.,]*\s*)(.*)$/i), amount = /\d\s*$/.test(m[1]), word = m[2].replace(/[\d$.]+\s*$/, '').trim(); let out = [];
     const chip = (text, fn) => h('button.chip', {type: 'button', onmousedown: e => e.preventDefault(), onclick: fn, text});
-    if (!l.text.trim()) { const back = Math.max(3, Math.min(14, fresh.days || 0)); for (let i = 0; i <= back; i++) { const d = M.addD(t, -i); out.push(chip(U.day(d), () => write(l.a, l.b, U.date(d) + ':\n'))); } }
+    if (!l.text.trim()) { const back = Math.max(3, Math.min(14, fresh.days || 0)); for (let i = 0; i <= back; i++) { const d = M.addD(t, -i); out.push(chip(U.day(d), () => write(l.a, l.b, U.date(d).replace('\u00a0', ' ') + ':\n'))); } }
     else if (amount || word.length > 1) { const q = word.toLowerCase(), names = q ? M.names(S.D, q, 6) : (usual = usual || M.often(S.D, new Date(), 8).map(p => p.w)); if (!(names.length === 1 && names[0].toLowerCase() === q)) out = names.map(w => chip(w, () => write(l.a, l.b, amount ? m[1].replace(/\s*$/, ' ') + w + '\n' : w + ' ' + (m[2].match(/[\d$.]+\s*$/) || [''])[0]))); }
     strip.replaceChildren(...out); strip.hidden = !out.length || st.fold || !(st.text.trim() || doc.activeElement === box); strip.setAttribute('aria-label', l.text.trim() ? 'Places' : 'Start a day');
   }
@@ -281,6 +286,7 @@ U.catchUp = function (given) {
     shown.forEach(it => { let g = days.find(q => q.d === it.d); if (!g) days.push(g = {d: it.d, l: []}); g.l.push(it); });
     if (!st.text.trim()) out.push(h('div.st-ways', start().map(w => h('div.st-way', U.tile(w[0], w[1]), h('span', h('b', {text: w[2]}), h('small', {text: w[3]}))))));
     if (got.bank && items.length) { const A = accounts(), to = acct(st.from); out.push(h('div.st-from', chips('From which account', [{id: '', name: 'Auto', hue: 'st-auto', icon: 'spark'}].concat(A), st.from, id => { st.from = id; paint(); }), h('p.say', {text: !st.from ? 'Auto puts each one in the account for its category.' : isCard(to) ? `\u201cPayment thank you\u201d becomes a move from ${first().name} to this card.` : `Everything goes to ${to.name}.`}))); }
+    if (got.lost) out.push(h('p.say.warn', {text: U.n(got.lost, 'amount') + ' in there found no name. Check the list against your bank.'}));
     if (dups || moves || got.bank) out.push(h('p.say.st-sum', h('b', {text: n(it => !it.out) + ' new'}), dups ? `, ${dups} already here` : '', moves ? `, ${U.n(moves, 'move')} left out` : ''));
     if (got.bank && n(it => it.kind === 'in') > Math.max(2, items.length / 2)) out.push(h('p.say', 'Most of these read as money that came in. ', U.link('Switch them', () => { items.forEach(it => { if (it.kind !== 'move') Object.assign(st.edit[it.key] = st.edit[it.key] || {}, {kind: it.kind === 'in' ? 'out' : 'in'}); }); paint(); })));
     out.push(older); days.forEach(g => out.push(h('section', {'data-d': g.d}, h('h3.day', h('span', {text: U.day(g.d)}), total(g.l)), h('ul.st-rows', g.l.map(line)))));
@@ -374,7 +380,7 @@ U.settings = function () {
 
 /* ---------- files and earlier copies ---------- */
 /* Puts another file in the place of the present data. The store makes that hold on every device, and hands back the way to undo it. */
-const swap = o => { const r = S.replace(o), m = S.ui.moves; if (!m || Object.values(S.D.items).some(x => x.x && x.d === m.day)) return r; S.setUI({moves: null}); return {undo: () => { r.undo(); S.setUI({moves: m}); }}; };
+const swap = o => { const r = S.replace(o), m = S.ui.moves; if (!m || Object.values(S.D.items).some(x => x.x && x.d === m.day && x.ac === m.from && m.list.some(q => q.ac === x.o && q.a === x.a))) return r; S.setUI({moves: null}); return {undo: () => { r.undo(); S.setUI({moves: m}); }}; };
 const facts = D => ({n: Object.keys(D.items).length, last: Object.values(D.items).reduce((m, x) => x.d > m ? x.d : m, ''), ac: D.settings.accounts.length});
 function preview(o, title, name) {
   U.open(() => {
@@ -512,4 +518,4 @@ function landscape() {
     s('radialGradient', {id: 'st-g-halo'}, s('stop.st-h1', {offset: .1}), s('stop.st-h0', {offset: 1})), s('linearGradient', {id: 'st-g-beam', x1: 0, x2: 1}, s('stop.st-l1', {offset: 0}), s('stop.st-l0', {offset: 1})), s('radialGradient', {id: 'st-g-warm'}, s('stop.st-w1', {offset: 0}), s('stop.st-w0', {offset: 1}))), out), word(FROM, 'Payday'), word(NOW + 12, 'Today'), word(TO, 'Payday'));
 }
 })(window);
-/* version 20261229a */
+/* version 20261229b */

@@ -115,9 +115,9 @@ function between(D, t, from, to) {
     if (!(b.day >= 1)) return; const d = M.inMonth(y, m, b.day); if (d >= from && d <= to && !(b.from && d < b.from)) out.push({b, d});
   });
   out.sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0).forEach(x => {
-    const {b, d} = x, a = M.acct(D, b.ac), far = e => Math.abs(M.gap(e.d, d));
+    const {b, d} = x, a = M.acct(D, b.ac), far = e => Math.abs(M.gap(e.due || e.d, d));
     if (open.has(keyOf(x))) { x.k = d >= t ? 'due' : a && a.balAt && d > a.balAt ? 'ask' : 'old'; return; }
-    x.e = M.paidBy(near, b, d) || near.filter(e => !used.has(e.id) && !e.bill && (e.ac === b.ac || e.w === b.name) && far(e) <= 4 && (Math.abs(e.a - b.amt) <= Math.max(.02, b.amt * .02) || e.w === b.name)).sort((p, q) => far(p) - far(q))[0];
+    x.e = M.paidBy(near, b, d) || near.filter(e => !used.has(e.id) && !(e.bill && billOf(D, e.bill)) && (e.ac === b.ac || e.w === b.name) && far(e) <= 4 && (Math.abs(e.a - b.amt) <= Math.max(.02, b.amt * .02) || e.w === b.name)).sort((p, q) => far(p) - far(q))[0];
     if (x.e) used.add(x.e.id); x.k = x.e ? 'paid' : done[b.id] === d ? 'skip' : 'old';
   });
   return out;
@@ -220,7 +220,7 @@ function runway(A, big, onDay, fresh) {
 const settle = (q, b, d) => { q.billDone = Object.assign({}, q.billDone); if (!(q.billDone[b.id] >= d)) q.billDone[b.id] = d; };
 /* The entry is dated on the bill's own day. An unusual amount (amt) is not recognised as this bill later, so it is ticked off as well; keep makes it the new usual amount. */
 function pay(list, amt, keep) {
-  const D = U.D(), t = U.today(), now = Date.now(), open = x => M.due(D, M.addD(x.d, -8), M.addD(x.d, 8)).some(w => w.b.id === x.b.id && w.d === x.d); list = list.filter(open); if (!list.length) return {text: 'That is already written down.'};
+  const D = U.D(), t = U.today(), now = S.now(), open = x => x.k === 'old' ? !M.paidBy(M.list(D), x.b, x.d) : M.due(D, M.addD(x.d, -8), M.addD(x.d, 8)).some(w => w.b.id === x.b.id && w.d === x.d); list = list.filter(open); if (!list.length) return {text: 'That is already written down.'};
   const out = list.map((x, i) => Object.assign(M.billEntry(D, x, now + i), x.d > t ? {d: t} : null, amt == null ? null : {a: amt}));
   const r = S.put(out, keep ? q => { const b = q.bills.find(z => z.id === list[0].b.id); if (b) b.amt = amt; } : null);
   return {undo: r.undo, text: out.length === 1 ? U.saved(out[0], 'Paid') : out.length + ' bills written down, ' + U.cash(M.r2(out.reduce((n, x) => n + x.a, 0))) + '.'};
@@ -248,7 +248,7 @@ function act(x) {
 function other(x) {
   let keep = false, typed = U.cash(x.b.amt).slice(1);
   U.open(() => {
-    const field = h('input', {inputmode: 'decimal', enterkeyhint: 'done', autocomplete: 'off', 'aria-label': 'Amount paid', 'data-first': true, value: typed, oninput: () => { typed = field.value; fit(); wrong.hidden = true; }, onkeydown: e => { if (e.key === 'Enter') save(); }});
+    const field = h('input', {inputmode: 'decimal', enterkeyhint: 'done', autocomplete: 'off', 'aria-label': 'Amount paid', 'data-first': !S.ui.hush, value: typed, oninput: () => { typed = field.value; fit(); wrong.hidden = true; }, onkeydown: e => { if (e.key === 'Enter') save(); }});
     const slot = h('span.bl-fit', field), fit = () => { slot.dataset.v = field.value || '0'; }, wrong = h('p.err.bl-mid', {hidden: true, role: 'alert', text: 'Type what you paid.'});
     const box = h('button.chip', {type: 'button', 'aria-pressed': 'false', onclick: () => { keep = !keep; box.setAttribute('aria-pressed', keep); }}, U.icon('repeat'), 'Use this amount from now on');
     const save = () => { const v = M.num(field.value); if (!(v > 0)) { wrong.hidden = false; field.focus(); return; } const r = v === x.b.amt ? pay([x]) : pay([x], v, keep); U.back(); U.back(); tell(r); }; fit();
@@ -465,4 +465,4 @@ function edit(b, pre, depth) {
 U.bills = {card, open, missedCard};
 U.bill = (b, pre) => edit(b, pre);
 })(window);
-/* version 20261229a */
+/* version 20261229b */

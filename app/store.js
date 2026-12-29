@@ -12,7 +12,7 @@ const tell = (n, x) => { const f = S.on[n]; if (f) f(x); };
 S.newId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 
 /* Every change gets a time later than any time seen so far, so a phone with a slow clock can never lose its own change. */
-let last = 0; const tick = () => (last = Math.max(Date.now(), last + 1));
+let last = 0; const tick = () => (last = Math.max(Date.now(), last + 1)); S.now = () => Math.max(Date.now(), last + 1);
 const learn = D => { const see = v => { if (v > last && v < 8e15) last = +v; }; for (const k in D.items) { see(D.items[k].u); see(D.items[k].t); } for (const k in D.gone) see(D.gone[k]); see(D.su); D.settings.accounts.forEach(a => { see(a.balT); see(a.balU); }); return D; };
 
 /* ---------- on this phone ---------- */
@@ -21,7 +21,7 @@ S.setUI = o => { Object.assign(S.ui, json(UKEY, {}), o); write(UKEY, JSON.string
 S.text = () => JSON.stringify(S.D);
 S.open = function (text) { let o = null; try { o = M.clean(JSON.parse(text)); } catch (e) {} return o; };
 let mine = null;                                                // the text this window last read or wrote
-const keep = () => { const t = S.text(); let ok = write(KEY, t); if (!ok) { erase(BKEY); ok = write(KEY, t); } mine = t; return ok; };
+const keep = () => { const t = S.text(); let ok = write(KEY, t); if (!ok) { erase(BKEY); ok = write(KEY, t); } mine = t; S.full = !ok; return ok; };
 /* A second window of the app may have written in between: take its changes in before writing. */
 function fromDisk() { const t = read(KEY); if (!t || t === mine) return false; const o = S.open(t); if (!o) return false; learn(o); const both = M.merge(S.D, o), now = M.canon(both), news = !S.D || now !== M.canon(S.D); S.D = both; if (now !== M.canon(o)) keep(); else mine = t; return news; }
 /* If the saved text cannot be read, it is put aside untouched and the newest copy that can be read takes its place. Syncing brings the rest. */
@@ -38,7 +38,7 @@ function addCopy(why) {
   const all = [c, ...l], big = all.find(x => x.why), days = all.filter(x => !x.why).slice(0, 3), out = all.filter(x => x === big || days.includes(x)); while (out.length && !write(BKEY, JSON.stringify(out))) { erase(BKEY); out.pop(); }
 }
 S.save = function (settingsToo) {
-  if (settingsToo) { const s = S.D.settings, c = S.conn(), b = c ? notes(c) : {}, known = new Set([b.seen, b.sent].flatMap(x => (x && x.settings.via) || [])); S.D.su = tick(); s.via = [...(s.via || []).filter(v => known.has(v)).slice(-23), S.newId().slice(-6)]; } fromDisk(); if (!keep()) tell('trouble', S.conn() ? 'This device is out of space. The change goes to your private copy, but keep the app open until it says synced.' : 'This device is out of space, so that is only saved while the app stays open.');
+  if (settingsToo) { const s = S.D.settings, c = S.conn(), b = c ? notes(c) : {}, known = new Set([b.seen, b.sent].flatMap(x => (x && x.settings.via) || [])); S.D.su = tick(); s.via = [...(s.via || []).filter(v => known.has(v)).slice(-23), S.newId().slice(-6)]; } fromDisk(); if (!keep()) tell('trouble', S.conn() && S.state !== 'fail' ? 'This device is out of space. The change goes to your private copy, but keep the app open until it says synced.' : 'This device is out of space, so that is only saved while the app stays open.');
   tell('change', 'mine'); S.queue(150);
 };
 
@@ -115,7 +115,7 @@ S.connect = async function (repo, token) {
   while (busy) await busy; const had = read(SKEY); write(SKEY, JSON.stringify(c)); tag = seen = null; const bad = await S.sync(); if (!bad) return '';
   if (had) write(SKEY, had); else erase(SKEY); if (S.conn()) S.queue(0); else status('off'); return bad === 'data' ? 'The data.json in that repository is not a Money Trail file, so nothing was changed.' : bad === 'offline' ? 'No connection. Try again.' : 'Could not save there. The key needs Contents set to Read and write.';
 };
-S.disconnect = () => { erase(SKEY); erase(LKEY); tag = seen = null; safe.repo = ''; status('off'); };
+S.disconnect = () => { erase(SKEY); tag = seen = null; safe.repo = ''; status('off'); };
 /* GitHub keeps every version ever saved: the last one of each day, newest first, and what was in it. */
 S.history = async function () { const c = S.conn(); if (!c) return []; const r = await api(c, '/commits?path=data.json&per_page=100'); if (!r.ok) throw fault(because(r.status)); const by = new Map(); (await r.json()).forEach(x => { const at = Date.parse(((x.commit || {}).committer || {}).date); if (!at) return; const day = M.ymd(new Date(at)); if (!by.has(day)) by.set(day, {day, at, ref: x.sha}); }); return [...by.values()]; };
 S.version = async function (ref) { const c = S.conn(); if (!c || !/^[0-9a-f]{7,64}$/.test(ref)) return null; const f = await file(c, {ref}); return f.status === 200 ? S.open(f.text) : null; };
@@ -130,4 +130,4 @@ S.start = function () {
 };
 root.MTStore = S;
 })(window);
-/* version 20261229a */
+/* version 20261229b */

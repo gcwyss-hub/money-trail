@@ -394,7 +394,7 @@ function effects(D, ac, amt) {
 const LAST = 'This account gets whatever is left over after the others.';
 
 U.payEdit = function () {
-  const D = U.D(), t = U.today(), p = pay(D), was = M.nextPay(D, t) || '', ways = [['month', 'Every month'], ['2w', 'Every two weeks']].concat(p.every === 'week' ? [['week', 'Every week']] : []); let every = p.every === '2w' || p.every === 'week' ? p.every : 'month';
+  const D = U.D(), t = U.today(), p = pay(D), was = M.nextPay(D, t) || '', ways = [['month', 'Every month'], ['2w', 'Every two weeks'], ['week', 'Every week']]; let every = p.every === '2w' || p.every === 'week' ? p.every : 'month';
   U.open(() => {
     const amt = money('How much', +p.amt || null, {input: check, enter: save}), day = h('input.in.pl-date', {type: 'date', value: was, oninput: check}), then = h('p.say'), ok = U.btn('main', 'Save', save);
     const seg = h('div.seg', {role: 'group', 'aria-label': 'How often'}, ways.map(([k, text]) => h('button', {type: 'button', 'aria-pressed': String(every === k), text, onclick: e => { every = k; seg.childNodes.forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); check(); }})));
@@ -482,15 +482,18 @@ function goalEdit(id) {
    {home: the account pay lands in, day: the payday this one stands for, last, early, again, landed: the entry} */
 function landing(D, t) {
   const L = lines(D), home = L.length ? L[0].ac : (D.settings.accounts[0] || {}).id, pd = M.payday(D, t), all = M.list(D), least = (+pay(D).amt || 0) * .5;
-  const last = all.reduce((n, x) => x.x && x.ac === home && /^Transfer to /.test(x.w || '') ? Math.max(n, x.t || 0) : n, 0), fresh = all.find(x => x.f === 'in' && !x.x && x.ac === home && x.d <= t && M.gap(x.d, t) <= 10 && (x.a >= least || M.isPay(x)) && (x.t || 0) > last) || null;
+  const last = all.reduce((n, x) => x.x && x.ac === home && /^Transfer to /.test(x.w || '') ? Math.max(n, x.t || 0) : n, 0), fresh = M.payIn(all.filter(x => x.f === 'in' && !x.x && !x.pay && x.ac === home && x.d <= t && M.gap(x.d, t) <= 10 && (x.a >= least || M.isPay(x)) && (x.t || 0) > last));
   if (!pd) return {home, day: null, landed: fresh};
-  const shared = !pd.open && (D.settings.paySeen || '') >= pd.last, early = shared && pd.days <= 5, again = shared && !early;
+  const shared = !pd.open && (D.settings.paySeen || '') >= pd.last, early = pd.days <= (pay(D).every === 'week' ? 2 : 5) && (shared || M.gap(pd.last, t) > 10), again = shared && !early;
   return {home, last: pd.last, early, again, day: again ? null : early ? pd.next : pd.last, landed: (pd.open && pd.landed) || fresh};
 }
 /* Saves the whole payday as one change with one Undo: the pay, a move for every account, and the list of transfers he still has to make himself. */
 function shareOut(D, t, on, amt) {
-  const now = Date.now(), L = M.split(D, amt), gave = M.saved(D, amt), was = M.goals(D, t), old = S.ui.moves || null;
-  const list = L.length > 1 ? M.fill(D, amt, t, now, on.landed) : on.landed ? [] : [{a: amt, w: 'Pay', c: 'income', f: 'in', x: false, ac: on.home, d: t, t: now}]; if (on.landed && on.landed.a !== amt) list.unshift(Object.assign({}, on.landed, {id: on.landed.id, a: amt}));
+  const extra = on.early && amt < (+pay(D).amt || 0) * .5; if (extra) on = Object.assign({}, on, {day: null, early: false});
+  const now = S.now(), L = M.split(D, amt), gave = M.saved(D, amt), was = M.goals(D, t), old = S.ui.moves || null;
+  const list = L.length > 1 ? M.fill(D, amt, t, now, on.landed) : on.landed ? [] : [{a: amt, w: 'Pay', c: 'income', f: 'in', x: false, ac: on.home, d: t, t: now}]; if (on.landed) list.unshift(Object.assign({}, on.landed, {id: on.landed.id, a: amt})); /* Every pay carries the payday it stands for, so the next payday never takes it for its own. One that he adds on top is his own word: it is never asked about as a double. */
+  const ids = {}; list.forEach(x => { if (x.f === 'in' && !x.x) { x.pay = on.day || on.last || t; if (!on.day) x.own = 1; } if (x.id || !on.day) return; const k = 'pay-' + on.day + '-' + (x.o || 'in'); ids[k] = (ids[k] || 0) + 1; x.id = k + (ids[k] > 1 ? '-' + ids[k] : ''); });
+  if (extra && !on.landed) list[0].w = 'Extra pay';
   /* A second pay in the same period: transfers that are still open from the first one stay on the list. */
   const open = old && !on.day ? old.list.filter(x => !x.done).map(x => Object.assign({}, x)) : [], moves = L.filter(l => l.ac !== on.home && l.got > 0).map(l => ({ac: l.ac, name: M.an(D, l.ac) || l.name, a: l.got, done: false}));
   const r = S.put(list, on.day && on.day > (D.settings.paySeen || '') ? x => { x.paySeen = on.day; if (on.early) x.payOn = Object.assign({}, x.payOn, {[on.day]: t}); } : null); if (moves.length) S.setUI({moves: {day: t, from: on.home, list: moves.concat(open)}});
@@ -565,4 +568,4 @@ U.screens.plan = {
   leave() { trial = before = null; }
 };
 })(window);
-/* version 20261229a */
+/* version 20261229b */

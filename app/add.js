@@ -54,7 +54,7 @@ function think(st) {
 }
 function entry(st) {
   const move = st.kind === 'move', x = {a: toDollars(st.digits), w: st.w.trim() || plainName(st), c: move ? 'move' : st.kind === 'in' ? 'income' : st.c, d: st.d,
-    f: st.kind === 'in' ? 'in' : 'out', x: move, ac: st.ac, t: st.old ? st.old.t : Date.now()};
+    f: st.kind === 'in' ? 'in' : 'out', x: move, ac: st.ac, t: st.old ? st.old.t : S.now()};
   if (move && !st.ac) { x.f = 'in'; x.ac = st.to; } else if (move && st.to) x.o = st.to;              // an old move from somewhere he does not track stays that way
   return x;
 }
@@ -451,7 +451,7 @@ function holdToRepeat(plus) {
     const hit = [...fan.querySelectorAll('.ad-again')].find(b => { const r = b.getBoundingClientRect(); return e.clientX > r.left - 12 && e.clientY > r.top - 4 && e.clientY < r.bottom + 5; }) || null;
     if (hit === on) return; if (on) on.classList.remove('ad-on'); on = hit; if (on) on.classList.add('ad-on'); fan.classList.toggle('ad-aim', !!on);
   }
-  function save(p) { const x = {a: p.a, w: p.w, c: p.c, d: M.today(), f: 'out', x: false, ac: p.ac, t: Date.now()}, r = S.put([x]); U.toast(U.saved(x), {undo: r.undo}); }
+  function save(p) { const x = {a: p.a, w: p.w, c: p.c, d: M.today(), f: 'out', x: false, ac: p.ac, t: S.now()}, r = S.put([x]); U.toast(U.saved(x), {undo: r.undo}); }
   plus.classList.add('ad-plus');
   plus.addEventListener('pointerdown', e => { if (e.button || U.wide() || !S.D) return; from = e; clearTimeout(timer); timer = setTimeout(open, 260); });
   plus.addEventListener('pointermove', e => { if (fan) aim(e); else if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 10) close(); });
@@ -468,4 +468,4 @@ U.add = p => { if (S.D) { const st = begin(p || {}); U.open(() => editor(st)); }
 U.move = p => { p = p || {}; U.add({x: true, a: p.a, ac: p.from, o: p.to}); };
 U.edit = id => { if (S.D && S.D.items[id]) U.open(() => page(id)); else U.toast('That entry is gone'); };
 })(window);
-/* version 20261229a */
+/* version 20261229b */

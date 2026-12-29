@@ -127,6 +127,9 @@ function accounts(D, T) {
 /* ---------- what needs him now ---------- */
 function todo(D, t, T) {
   const out = [], old = M.fresh(D, t), now = Date.now();
+  /* The bank's own day is the true one, so the entry that stays takes it over. */
+  M.twice(D, t).slice(0, 2).forEach(({x, y}) => { const one = () => { const real = !y.bill && !y.pay, a = S.put([Object.assign({}, x, {id: x.id}, real ? {d: y.d, t: y.t, a: y.a} : {})]), b = S.del([y.id]); U.toast((x.w || 'It') + ' counts once now. ' + M.an(S.D, x.ac) + ' has ' + U.cash(M.bal(S.D, x.ac)) + '.', {undo: () => { b.undo(); a.undo(); }}); }, both = () => U.toast('Both stay', {undo: S.put([Object.assign({}, y, {id: y.id, own: 1})]).undo});
+    out.push(h('section.card.ho-do', h('div', h('h2', {text: 'Written down twice?'}), h('p.say', {text: (x.w || 'Entry') + ', ' + U.cash(x.a) + (x.d === y.d ? ', is there twice on ' + U.date(x.d) : ', on ' + U.date(x.d < y.d ? x.d : y.d) + ' and on ' + U.date(x.d < y.d ? y.d : x.d)) + '.'})), h('div.ho-two', U.btn('main', 'It was one', one), U.btn('', 'Both are right', both)))); });
   const miss = U.bills.missedCard && U.bills.missedCard(); if (miss) out.push(miss);
   if (old.days >= 2 && Object.keys(D.items).length) out.push(h('section.card.ho-do', h('div', h('h2', {text: old.days === 2 ? 'Anything since Saturday?'.replace('Saturday', U.week(old.entry)) : 'Catch up in a minute'}), h('p.say', {text: old.days === 2 ? 'Nothing is written down for yesterday or today.' : 'Nothing is written down since ' + U.date(old.entry) + '. Type it, or paste it from your bank.'})), h('div.ho-two', U.btn('main', 'Catch up', () => U.catchUp()), U.btn('', 'Just fix balances', () => U.check()))));
   (D.settings.waits || []).filter(w => w && w.at + (w.hours || 72) * 36e5 <= now).slice(0, 2).forEach(w => out.push(h('section.card.ho-do', h('div', h('h2', {text: 'Still want it?'}), h('p.say', {text: (w.w || 'That purchase') + ', ' + U.cash(w.a) + '. You waited ' + U.n(Math.round((now - w.at) / 864e5), 'day') + '.'})), h('div.ho-two', U.btn('', 'Buy it', () => U.add({w: w.w, a: w.a, c: w.c, ac: w.ac, wait: w.id})), U.btn('', 'Let it go', () => { const r = S.set(q => { q.waits = (q.waits || []).filter(x => x.id !== w.id); }); U.toast(U.cash(w.a) + ' stays in ' + (M.an(D, w.ac) || 'your account') + '.', {undo: r.undo}); })))));
@@ -191,4 +194,4 @@ U.screens.home = {
 };
 setInterval(() => { if (road.t && road.seen && doc.visibilityState === 'visible' && U.view === 'home') road.t.light(mood()); }, 6e5);   // the light follows the clock
 })(window);
-/* version 20261229a */
+/* version 20261229b */

@@ -114,4 +114,6 @@ dialog{border:0;padding:0;color:inherit;max-width:none;max-height:none}
 body[data-view=home]::before,body[data-view=welcome]::before{content:"";position:fixed;z-index:15;inset:0 0 auto;height:var(--top);background:linear-gradient(light-dark(#143c49b3,#0000) 68%,#143c4900);pointer-events:none}
 .big{font-variant-numeric:proportional-nums}.look .ho-big,.pl-big,.pl-each .big,.pl-ritual .big{font-variant-numeric:tabular-nums}
 .hush input.amt:focus{-webkit-text-security:none}
-/* version 20261229a */
+
+.hush input[inputmode=decimal]:not(:focus){-webkit-text-security:disc}
+/* version 20261229b */

@@ -15,7 +15,7 @@
 .ho-body{padding:12px var(--pad) 0}.ho-body>.stack+.stack{margin-top:12px}
 
 /* accounts: how long each one lasts, on the same line of days as the road */
-.ho-pots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ho-pots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ho-pot,.ho-mini{background:color-mix(in oklab,var(--c) 15%,var(--card));border-radius:24px;transition:transform .3s var(--spring);box-shadow:var(--lift)}.ho-pot:active,.ho-mini:active{transform:scale(.982)}
 .ho-pot{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:13px 16px 15px}.ho-pot .rt{min-width:0}.ho-pot b,.ho-mini b{display:block;font-weight:650;font-size:1.03rem;letter-spacing:-.018em;line-height:1.22;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.ho-pot small,.ho-mini small{display:block;font-size:.84rem;color:var(--mut);font-weight:500;line-height:1.3}.ho-pot small.warn{color:var(--warn);font-weight:620}.ho-pot small.bad{color:var(--bad);font-weight:620}
 .ho-pot>.amt{font-size:1.32rem;font-weight:680;letter-spacing:-.03em}.ho-pot .tile,.ho-mini .tile{background:color-mix(in oklab,var(--c) 26%,var(--card))}
@@ -24,7 +24,7 @@
 .ho-span .r{left:calc(var(--a)*100%);width:calc(var(--w)*100%);background:linear-gradient(color-mix(in oklab,var(--c) 86%,#fff),var(--c));transition:width .7s var(--soft)}
 .ho-span .m{left:calc(var(--z)*100% + 5px);right:0;background:radial-gradient(circle at 4px 4px,color-mix(in oklab,var(--c) 60%,var(--card)) 1.7px,#0000 2.1px) 0 0/8px 8px repeat-x;border-radius:0}
 .ho-span .n{top:0!important;height:18px!important;width:4px;border-radius:3px!important;left:calc(var(--a)*100% - 2px);background:var(--ink);box-shadow:0 0 0 2.5px color-mix(in oklab,var(--c) 15%,var(--card))}
-.ho-mini{padding:13px 14px 14px;display:block}.ho-r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.ho-r .tile{width:36px;height:36px;border-radius:12px}.ho-r .tile .ic{width:20px;height:20px}.ho-mini .amt{font-size:1.16rem;font-weight:680;letter-spacing:-.025em}
+.ho-mini{padding:13px 14px 14px;display:block}.ho-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.ho-r .tile{width:36px;height:36px;border-radius:12px}.ho-r .tile .ic{width:20px;height:20px}.ho-mini .amt{font-size:1.16rem;font-weight:680;letter-spacing:-.025em}
 
 /* what needs him now */
 .ho-do{display:flex;flex-direction:column;gap:13px}.ho-do h2{font-size:1.16rem;font-weight:700;letter-spacing:-.024em;margin:0 2px 2px}.ho-two{display:flex;gap:8px;flex-wrap:wrap}.ho-two .btn{flex:1 1 130px;min-height:48px;font-size:.97rem;padding:0 12px}
@@ -61,4 +61,4 @@
 .ho-hero:has(input:focus-visible) .ho-pic::after{content:"";position:absolute;inset:0;border:3px solid var(--go);border-radius:inherit;pointer-events:none}
 /* sync that needs him: a mark he can see without colour */
 [data-sync=stop] .ho-gear i{display:grid;place-items:center;width:19px;height:19px;right:-3px;top:-3px;background:#ffc872}[data-sync=stop] .ho-gear i::before{content:"!";font:800 12px/1 -apple-system,system-ui,sans-serif;color:#2a1c00}
-/* version 20261229a */
+/* version 20261229b */

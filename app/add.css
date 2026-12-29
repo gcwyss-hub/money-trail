@@ -101,4 +101,5 @@
 @media(max-height:480px) and (min-width:560px){#sheet.tall[open]:has(.ad-tray){display:grid;grid-template:auto 1fr/1fr 1fr;max-width:680px}#sheet.tall:has(.ad-tray)>.sf{grid-area:1/2/3/3}}
 .ad-accs{grid-auto-rows:max-content}.ad-name{min-width:0}.ad-pick [aria-pressed=true] small{color:var(--ink)}
 @media(min-width:350px){.ad-act:has(.ad-park:not([hidden])) .btn{padding:0 10px;gap:6px;font-size:1rem;white-space:nowrap}.ad-park{flex:0 0 auto;width:auto}.ad-save{min-width:0}}
-/* version 20261229a */
+@media(min-width:350px){.ad-act:has(.ad-park:not([hidden])) .ad-park{flex:0 1 auto;white-space:normal}.ad-act:has(.ad-park:not([hidden])) .ad-save{min-width:max-content}}
+/* version 20261229b */
