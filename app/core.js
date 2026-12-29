@@ -247,7 +247,8 @@ M.blend = function (h, l, b) {
    Each plan carries `via`: the ids of the versions it grew from, its own id last. */
 M.merge = function (a, b, base) {
   if (!a) return b; if (!b) return a;
-  const new1 = x => !!base && (x.su > base.su || (x.su === base.su && exact(x.settings) !== exact(base.settings))), an = new1(a), bn = new1(b);
+  /* Changed since the common version? Time stamps alone cannot tell, because clocks differ: a plan that still carries the common version's own id but says something else was changed later, by a program that knows nothing about ids. An older plan that turns up late does not count. */
+  const own = s => (s.settings.via || []).slice(-1)[0], new1 = x => !!base && exact(x.settings) !== exact(base.settings) && (x.su >= base.su || (!!own(x) && own(x) === own(base))), an = new1(a), bn = new1(b);
   const hi = (an !== bn ? an : a.su > b.su || (a.su === b.su && exact(a.settings) >= exact(b.settings))) ? a : b, lo = hi === a ? b : a, o = {settings: hi.settings, su: Math.max(a.su, b.su), items: {}, gone: {}}, extra = {};
   [a, b].forEach(s => { Object.keys(s).forEach(k => { if (!(k in o)) extra[k] = k in extra && s !== hi ? extra[k] : s[k]; }); Object.keys(s.gone).forEach(k => { o.gone[k] = Math.max(o.gone[k] || 0, +s.gone[k] || 0); }); });
   const alike = (x, y) => { let n = 0; for (const k in x) { if (x[k] !== y[k]) return false; n++; } for (const k in y) n--; return !n; };
@@ -422,4 +423,4 @@ M.find = function (D, o) {
 
 root.MT = M; if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);
-/* version 20261228a */
+/* version 20261228b */

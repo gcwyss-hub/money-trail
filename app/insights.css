@@ -73,4 +73,4 @@
   .in-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.in-stack>*+*{margin-top:16px}
   .in-flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px}.in-flows .row:nth-child(2)::before{display:none}
 }
-/* version 20261228a */
+/* version 20261228b */

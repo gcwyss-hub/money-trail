@@ -464,4 +464,4 @@ function edit(b, pre, depth) {
 U.bills = {card, open, missedCard};
 U.bill = (b, pre) => edit(b, pre);
 })(window);
-/* version 20261228a */
+/* version 20261228b */

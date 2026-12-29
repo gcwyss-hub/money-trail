@@ -180,4 +180,4 @@ U.screens.home = {
 };
 setInterval(() => { if (road.t && road.seen && doc.visibilityState === 'visible' && U.view === 'home') road.t.light(mood()); }, 6e5);   // the light follows the clock
 })(window);
-/* version 20261228a */
+/* version 20261228b */

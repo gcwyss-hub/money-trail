@@ -108,4 +108,4 @@ dialog{border:0;padding:0;color:inherit;max-width:none;max-height:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--mut:var(--ink);--faint:var(--ink);--line:light-dark(#0f231c66,#e6fff266)}}
-/* version 20261228a */
+/* version 20261228b */

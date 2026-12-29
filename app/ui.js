@@ -133,4 +133,4 @@ U.sure = (b, text, fn) => { if (b.dataset.sure) fn(); else { b.dataset.sure = 1;
 
 U.start = function () { frame(); const v = location.hash.slice(1); U.view = U.screens[v] && v !== 'welcome' ? v : 'home'; if (S.ui.look) doc.documentElement.dataset.look = S.ui.look; draw(true); };
 })(window);
-/* version 20261228a */
+/* version 20261228b */
