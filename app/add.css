@@ -97,4 +97,4 @@
 .ad-again .tile{border-radius:50%}.ad-again b{flex:1;min-width:0;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ad-again .amt{font-weight:620}
 .ad-aim .ad-again{opacity:.5}.ad-aim .ad-on{opacity:1;transform:scale(1.045);background:var(--go);color:var(--on-go)}.ad-on .tile{background:#fff3;color:inherit}
 .ad-bye{animation:sink .2s forwards;pointer-events:none}@keyframes ad-pop{from{opacity:0;transform:translateY(calc(28px + var(--i)*16px)) scale(.86)}}
-/* version 20261228c */
+/* version 20261228d */

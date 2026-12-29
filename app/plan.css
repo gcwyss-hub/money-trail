@@ -71,4 +71,4 @@
   .pl-cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start}.pl-cols>.stack+.stack{margin-top:0}
   .pl-pay{margin:0;background:var(--card);border-radius:var(--r);box-shadow:var(--lift);padding:18px 0 20px}.pl-pay .pl-bed{stroke-width:2}
 }
-/* version 20261228c */
+/* version 20261228d */

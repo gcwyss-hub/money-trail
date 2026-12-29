@@ -34,7 +34,8 @@ function create(box, o) {
     const grad = (id, stops, a) => el('linearGradient', Object.assign({id: uid + id, x1: 0, y1: 0, x2: 0, y2: 1}, a), stops.map(q => el('stop', {offset: q[0], 'stop-color': q[1], 'stop-opacity': q[2] == null ? 1 : q[2]}))), P = (d, a) => el('path', Object.assign({d}, a));
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() ? 'var(--bg)' : dark ? '#0b1411' : '#f3f6f1', G = [el('defs', {}, [grad('s', [[0, c[0]], [.4, c[1]], [.72, c[2]]]), grad('g', [[0, c[5]], [.55, c[6]], [1, c[6]]], {gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: f(H * .5), y2: f(H)}), el('linearGradient', {id: uid + 'f', x1: 0, y1: 0, x2: 0, y2: 1}, [el('stop', {offset: .74, style: `stop-color:${bg};stop-opacity:0`}), el('stop', {offset: .97, style: `stop-color:${bg}`})]), el('radialGradient', {id: uid + 'h'}, [el('stop', {offset: 0, 'stop-color': dark ? '#fff3d8' : '#fffbe9', 'stop-opacity': dark ? .3 : .95}), el('stop', {offset: 1, 'stop-color': '#fff3d8', 'stop-opacity': 0})])]), el('rect', {width: W, height: H, fill: `url(#${uid}s)`})];
     const mx = D.orb ? D.orb.x : W - Math.min(84, W * .2), my = D.orb ? D.orb.y : Math.min(126, H * .25);
-    if (dark) for (let i = 0; i < W / 9; i++) G.push(el('circle', {cx: f(r() * W), cy: f(r() * H * .5), r: f(.4 + r() * .8), fill: '#fff', opacity: (.15 + r() * .6).toFixed(2)})); else for (let i = 0; i < W / 9; i++) { r(); r(); r(); r(); }
+    if (dark) for (let i = 0; i < W / 9; i++) { const x = r() * W, y = r() * H * .5, a = r(), b = r(); if (x > W * .66) G.push(el('circle', {cx: f(x), cy: f(y), r: f(.4 + a * .8), fill: '#fff', opacity: (.15 + b * .6).toFixed(2)})); }      // none near the amounts, a star there could pass for a decimal point
+    else for (let i = 0; i < W / 9; i++) { r(); r(); r(); r(); }
     G.push(el('circle', {cx: mx, cy: my, r: 92, fill: `url(#${uid}h)`}));
     if (dark) { const p = moon(date), k = Math.cos(2 * Math.PI * p), R = 20, rx = f(Math.abs(k) * R), wax = p < .5; G.push(el('circle', {cx: mx, cy: my, r: R, fill: '#fff6df', opacity: .13}), P(`M${mx},${my - R}A${R},${R} 0 0 ${wax ? 1 : 0} ${mx},${my + R}A${rx},${R} 0 0 ${(k < 0) === wax ? 1 : 0} ${mx},${my - R}Z`, {fill: '#fff1d2'})); } else G.push(el('circle', {cx: mx, cy: my, r: 21, fill: '#fffdf2'}));
     [[W * .78, H * .64, W * .3 + 30, H * .27], [W * .5, H * .64, W * .24 + 20, H * .15], [W * 1.02, H * .65, W * .26, H * .19]].sort((a, b) => a[3] - b[3]).forEach(q => { const m = peak(r, ...q); G.push(P(m.shade, {fill: c[4]}), P(m.lit, {fill: c[3]}), P(m.snowL, {fill: '#fff', opacity: dark ? .72 : .95}), P(m.snowR, {fill: '#fff', opacity: dark ? .26 : .5})); });
@@ -57,4 +58,4 @@ function create(box, o) {
 }
 root.MTTrail2D = {create};
 })(window);
-/* version 20261228c */
+/* version 20261228d */

@@ -468,4 +468,4 @@ U.add = p => { if (S.D) { const st = begin(p || {}); U.open(() => editor(st)); }
 U.move = p => { p = p || {}; U.add({x: true, a: p.a, ac: p.from, o: p.to}); };
 U.edit = id => { if (S.D && S.D.items[id]) U.open(() => page(id)); else U.toast('That entry is gone'); };
 })(window);
-/* version 20261228c */
+/* version 20261228d */

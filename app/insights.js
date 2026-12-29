@@ -323,4 +323,4 @@ U.screens.insights = {
 /* The picture is drawn for one width, so it is drawn again when the window gets another one. */
 addEventListener('resize', () => { if (U.view === 'insights' && S.D && Math.abs(doc.getElementById('main').clientWidth - st.width) > 1) U.draw(false); });
 })(window);
-/* version 20261228c */
+/* version 20261228d */

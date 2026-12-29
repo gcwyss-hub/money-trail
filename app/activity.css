@@ -85,4 +85,4 @@
   .ac-first{max-width:620px}
 }
 @media(prefers-reduced-transparency:reduce){.ac-stuck h3::before{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
-/* version 20261228c */
+/* version 20261228d */

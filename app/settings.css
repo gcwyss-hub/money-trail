@@ -107,4 +107,4 @@
 @keyframes st-rise{from{opacity:0;transform:translateY(26px)}}
 .st-enter .st-far{animation:st-rise .55s var(--ease) backwards}.st-enter .st-near{animation:st-rise .55s .05s var(--ease) backwards}.st-enter .st-front,.st-enter .st-close{animation:st-rise .6s .1s var(--ease) backwards}.st-enter .st-word,.st-enter .st-car,.st-enter .st-glow1,.st-enter .st-glow2,.st-enter .st-trail{animation:fade .5s .3s backwards}
 .st-enter h1{animation:rise .55s var(--ease) backwards}.st-enter .st-doors>*{animation:rise .5s .12s var(--ease) backwards}.st-enter .st-doors>:nth-child(2){animation-delay:.17s}.st-enter .st-doors>:nth-child(n+3){animation-delay:.22s}
-/* version 20261228c */
+/* version 20261228d */

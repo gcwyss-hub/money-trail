@@ -28,7 +28,7 @@ const foot = () => { const n = road.box.parentNode.querySelector('.ho-now'); ret
 const orb = () => { const w = road.box.clientWidth, a = road.box.getBoundingClientRect(), n = road.box.parentNode.querySelector('.ho-big'), g = road.box.parentNode.querySelector('.ho-gear').getBoundingClientRect(); const r = doc.createRange(); r.selectNodeContents(n); const right = r.getBoundingClientRect().right - a.left; return U.wide() ? {x: w * .8, y: 130} : right > w - 112 ? {x: g.left - a.left - 44, y: g.top - a.top + g.height / 2} : {x: w - 80, y: n.getBoundingClientRect().top - a.top + n.offsetHeight / 2}; };
 /* Words that stand in the picture: Today under the car, Payday at the end of the road. */
 function place() {
-  if (!road.t || !road.box || !road.box.isConnected) return; const T = road.T, w = road.box.clientWidth, put = (n, i, dy) => { const p = road.t.project(i), half = n.offsetWidth / 2 + 10; n.style.transform = `translate(${Math.max(half, Math.min(w - half, p.x)).toFixed(1)}px,${(p.y + dy).toFixed(1)}px) translateX(-50%)`; };
+  if (!road.t || !road.box || !road.box.isConnected) return; const T = road.T, w = road.box.clientWidth, put = (n, i, dy) => { const half = n.offsetWidth / 2 + 10, x = Math.max(half, Math.min(w - half, road.t.project(i).x)), low = Math.max(...[-1, -.5, 0, .5, 1].map(q => road.t.project(road.t.dayAt(x + q * half)).y)); n.style.transform = `translate(${x.toFixed(1)}px,${(low + dy).toFixed(1)}px) translateX(-50%)`; };      // under the lowest piece of road above the word, so a steep road never runs through it
   const [now, pay] = road.box.querySelectorAll('.ho-tag'); if (!now) return; put(now, T.c.day, 17); put(pay, T.c.days, 17); pay.hidden = T.c.left < 4;
   if (!pay.hidden) { const a = now.getBoundingClientRect(), b = pay.getBoundingClientRect(); if (a.right > b.left - 8 && Math.abs(a.top - b.top) < 22) pay.hidden = true; }
 }
@@ -189,4 +189,4 @@ U.screens.home = {
 };
 setInterval(() => { if (road.t && road.seen && doc.visibilityState === 'visible' && U.view === 'home') road.t.light(mood()); }, 6e5);   // the light follows the clock
 })(window);
-/* version 20261228c */
+/* version 20261228d */
