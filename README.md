@@ -1,6 +1,6 @@
 # Money Trail
 
-A personal money tracker that runs entirely in the browser. Entries and settings are saved on the device only (browser storage); nothing is sent to a server. The optional chat calls the Anthropic API directly with the owner's own API key, which is also kept only on the device.
+A personal money tracker that runs in the browser. Entries and settings are stored on the device by default (browser storage). Two optional features you can turn on send data off the device, each to a service you control: the chat sends your current financial summary — and any bank screenshots you attach — to the Anthropic API using your own key (the key itself stays on the device); and the app version can back up your data to a private GitHub repository you own. Nothing is sent anywhere else.
 
 `ai.js` is a bundle of the official Anthropic TypeScript SDK plus a small adapter, built with esbuild.
 

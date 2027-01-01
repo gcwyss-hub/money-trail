@@ -692,7 +692,7 @@ function siteCards(place){
   kDel.addEventListener('click', function(){ if (!confirm('Remove the API key from this device? The chat stops working until you add one again.')) return; SITE.removeKey(); showKey(); A.toast('Key removed.'); });
   mSel.addEventListener('change', function(){ SITE.setModel(mSel.value); showKey(); A.toast('Saved.'); });
   var c5 = card('s7', 'Ask chat');
-  c5.append(h('p', {class:'hint keep', text:'The chat uses Claude with your own Anthropic API key. The key stays on this device and goes only to Anthropic, which bills each question to your account.'}),
+  c5.append(h('p', {class:'hint keep', text:'The chat uses Claude with your own Anthropic API key. The key stays on this device; each question sends your current financial summary — and any bank screenshots you attach — to Anthropic along with your message, billed to your account.'}),
     kState, fieldBox('Anthropic API key', kIn), h('div', {class:'btns'}, kSave, kDel), fieldBox('Model', mSel), mNote,
     h('p', {class:'hint keep'}, 'Get a key at ', h('a', {href:'https://console.anthropic.com/settings/keys', target:'_blank', rel:'noopener', text:'console.anthropic.com'}), ' and add a little credit there first.'));
   place(c5); showKey();

@@ -1,0 +1,11 @@
+# Secrets — never commit real keys or tokens
+.env
+.env.*
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+
+# macOS
+.DS_Store
